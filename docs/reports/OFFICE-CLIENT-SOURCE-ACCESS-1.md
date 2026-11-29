@@ -19,6 +19,6 @@ Les tests Twig vérifient l'affichage de l'état courant, les trois sources, l'E
 
 ## Livraison et limites
 
-Branche `feature/office-client-source-access-1`, commit `29a25b7c886c927ecadd12cdc49a978bc62f8efe`, PR #29 (https://github.com/lgimet/office/pull/29), ouverte et non fusionnée. Le contrat dépend de l'API PR #35 (`06c925b3a7652af4a163346049f18aeec4346356`) et du SDK shared PR #15, code `51373759fa2531e3a409dc6f15afc51cf8c5c45e`.
+Branche `feature/office-client-source-access-1`, commit de code `29a25b7c886c927ecadd12cdc49a978bc62f8efe`, rapport actualisé dans `e438c0237723615de963da98a3839d3a9ab17f77`, PR #29 (https://github.com/lgimet/office/pull/29), ouverte et non fusionnée. Le contrat dépend de l'API PR #35 (`06c925b3a7652af4a163346049f18aeec4346356`) et du SDK shared PR #15, code `51373759fa2531e3a409dc6f15afc51cf8c5c45e`.
 
 Environnement de travail avant/après qualifications : `/home/devsys` sur `/dev/sdb`, **17 Gio disponibles**, 12 % d'inodes utilisés. Aucun nettoyage ni déploiement. Les releases actuelles et les fonctionnalités existantes ne sont pas modifiées. Aucun scope ou grant n'a été activé.
