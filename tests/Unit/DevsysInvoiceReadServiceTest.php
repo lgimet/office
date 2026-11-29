@@ -109,6 +109,45 @@ final class DevsysInvoiceReadServiceTest extends TestCase
         self::assertSame('12.00', $result['invoice']['total_incl_tax']);
     }
 
+    public function testExternalApiDraftCanBeViewedWithoutAnIssuerSnapshot(): void
+    {
+        $invoice = [
+            'id' => 86, 'invoice_number' => null, 'status' => 'draft', 'revision' => 2,
+            'business_reference' => 'SPC-TEST-86', 'issue_date' => '2026-11-29', 'due_date' => null, 'currency' => 'EUR',
+            'client' => ['name' => 'Synthetic SpotCard Client', 'uuid' => 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'],
+            'issuer' => null,
+            'amounts' => ['subtotal_excl_tax' => '10.00', 'discount_total_excl_tax' => '0.00', 'tax_total' => '2.00', 'total_incl_tax' => '12.00'],
+            'lines' => [[
+                'id' => 1, 'position' => 1, 'label' => 'Synthetic service', 'description' => null, 'quantity' => '1.000', 'unit' => 'unité',
+                'unit_price_excl_tax' => '10.00', 'discount_type' => null, 'discount_value' => null, 'discount_note' => null,
+                'tax_rate' => '20.00', 'line_subtotal_excl_tax' => '10.00', 'line_discount_excl_tax' => '0.00', 'line_tax_total' => '2.00', 'line_total_incl_tax' => '12.00',
+            ]],
+            'payment_terms_code' => 'days_15', 'payment_terms' => 'Sous 15 jours', 'payment_method' => 'Virement', 'public_note' => null,
+            'created_at' => '2026-11-29T09:00:00Z', 'issued_at' => null, 'cancelled_at' => null,
+            'origin' => ['kind' => 'api', 'source_app' => 'spotcard', 'api_update_eligible_for_source' => false],
+        ];
+        $history = [];
+        $client = $this->client($history, new Response(200, ['ETag' => '"2"'], json_encode(['success' => true, 'data' => ['invoice' => $invoice]], JSON_THROW_ON_ERROR)));
+
+        $view = (new DevsysInvoiceReadService(new InvoicesApi($client)))->view(86);
+
+        self::assertSame('api', $view['source']);
+        self::assertSame('spotcard', $view['invoice']['source_app']);
+        self::assertSame('draft', $view['invoice']['status']);
+        self::assertNull($view['invoice']['invoice_number']);
+        self::assertNull($view['invoice']['issuer_legal_name'], 'Draft view must not fill the issuer from live company settings.');
+        self::assertSame('Synthetic service', $view['lines'][0]['label']);
+        self::assertFalse($view['pdf_enabled']);
+
+        $twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader(dirname(__DIR__, 2).'/src/Views'));
+        $html = $twig->render('Invoices/view.twig', [...$view, 'facturx_enabled' => false]);
+        self::assertStringContainsString('Brouillon #86', $html);
+        self::assertStringContainsString('Brouillon SpotCard', $html);
+        self::assertStringContainsString('contenu commercial en lecture seule dans Office', $html);
+        self::assertStringNotContainsString('<form', $html);
+        self::assertStringNotContainsString('Émettre la facture', $html);
+    }
+
     public function testOrdinaryPdfMethodsUseSharedSdkForStatusGenerationAndBinaryDownload(): void
     {
         $history = [];

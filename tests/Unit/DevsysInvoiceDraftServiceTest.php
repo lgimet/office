@@ -426,64 +426,57 @@ final class DevsysInvoiceDraftServiceTest extends TestCase
         }
     }
 
-    public function testAuthorizedOfficeTenantAdminUpdatesForeignDraftThroughApiAndPreservesOriginReference(): void
+    public function testOfficeCannotEditForeignDraftEvenWithAValidAdminReadModel(): void
     {
         $_ENV['OFFICE_INVOICE_DRAFT_WRITE_API_ENABLED'] = 'true';
         $details = $this->details(45, 'api', 'spotcard', 3, 'SPC-REC-45', true);
         $api = $this->api();
         $api->expects(self::exactly(2))->method('get')->with(45)->willReturn($details);
-        $api->expects(self::once())->method('updateDraft')->willReturnCallback(function ($id, $request, $key, $etag) {
-            self::assertSame(45, $id);
-            self::assertSame('devsys', $request->sourceApp, 'Office authenticates as the editor; it does not impersonate the origin.');
-            self::assertSame('"3"', $etag);
-            self::assertArrayNotHasKey('business_reference', $request->toPayload(), 'The SPC reference is preserved by omission.');
-            self::assertMatchesRegularExpression('/^office-update-[a-f0-9]{64}$/', $key);
-            return new InvoiceDraftUpdateResult(['id' => 45, 'status' => 'draft', 'revision' => 4], 4, '"4"', false, 'hash', 'devsys');
-        });
+        $api->expects(self::never())->method('updateDraft');
         $legacy = $this->legacy();
         $legacy->expects(self::never())->method('form');
         $legacy->expects(self::never())->method('saveDraft');
         $service = $this->service($api, $legacy);
-        $form = $service->form(45);
-        self::assertTrue($form['api_mode']);
-        self::assertTrue($form['api_writable']);
-        self::assertSame('SPC-REC-45', $form['invoice']['business_reference']);
-        self::assertSame('SPC-[A-Za-z0-9][A-Za-z0-9._/-]{0,95}', $form['business_reference_pattern']);
-
-        $result = $service->saveDraft([
-            'id' => 45, 'api_editor_context' => $form['api_editor_context'], 'internal_note' => '',
-            'client_uuid' => 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'issue_date' => '2026-11-21',
-            'business_reference' => 'SPC-REC-45', 'business_reference_intent' => 'preserve',
-            'lines' => [['label' => 'Consulting', 'quantity' => '1', 'unit_price_excl_tax' => '10', 'tax_rate' => '20']],
-        ], 45);
-
-        self::assertSame(['id' => 45, 'api_mode' => true, 'reload_required' => true], $result);
+        try {
+            $service->form(45);
+            self::fail('A foreign-source draft must not open in the commercial edit form.');
+        } catch (\LogicException $exception) {
+            self::assertStringContainsString('ne peut pas être modifiée', $exception->getMessage());
+        }
+        try {
+            $service->saveDraft([
+                'id' => 45, 'api_editor_context' => 'forged-office-context', 'internal_note' => '',
+                'client_uuid' => 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'issue_date' => '2026-11-21',
+                'business_reference' => 'SPC-REC-45', 'business_reference_intent' => 'preserve',
+                'lines' => [['label' => 'Tampered', 'quantity' => '1', 'unit_price_excl_tax' => '10', 'tax_rate' => '20']],
+            ], 45);
+            self::fail('A forged Office form submission must be denied before the SDK mutation call.');
+        } catch (\LogicException $exception) {
+            self::assertStringContainsString('modifiable par cet utilisateur Office', $exception->getMessage());
+        }
     }
 
-    public function testAuthorizedOfficeAdminCanReplaceForeignReferenceUsingItsOriginPrefix(): void
+    public function testOfficeCannotReplaceForeignSourceBusinessReference(): void
     {
         $_ENV['OFFICE_INVOICE_DRAFT_WRITE_API_ENABLED'] = 'true';
         $api = $this->api();
         $details = $this->details(46, 'api', 'spotcard', 3, 'SPC-OLD', true);
-        $api->expects(self::exactly(2))->method('get')->with(46)->willReturn($details);
-        $api->expects(self::once())->method('updateDraft')->willReturnCallback(function ($id, $request) {
-            self::assertSame(46, $id);
-            self::assertSame('devsys', $request->sourceApp);
-            self::assertSame('SPC-NEW', $request->toPayload()['business_reference']);
-
-            return new InvoiceDraftUpdateResult(['id' => 46, 'status' => 'draft', 'revision' => 4], 4, '"4"', false, 'hash', 'devsys');
-        });
+        $api->expects(self::once())->method('get')->with(46)->willReturn($details);
+        $api->expects(self::never())->method('updateDraft');
         $legacy = $this->legacy();
         $legacy->expects(self::never())->method('saveDraft');
         $service = $this->service($api, $legacy);
-        $form = $service->form(46);
-
-        $service->saveDraft([
-            'id' => 46, 'api_editor_context' => $form['api_editor_context'], 'internal_note' => '',
-            'client_uuid' => 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'issue_date' => '2026-11-21',
-            'business_reference' => 'SPC-NEW', 'business_reference_intent' => 'set',
-            'lines' => [['label' => 'Consulting', 'quantity' => '1', 'unit_price_excl_tax' => '10', 'tax_rate' => '20']],
-        ], 46);
+        try {
+            $service->saveDraft([
+                'id' => 46, 'api_editor_context' => 'forged-office-context', 'internal_note' => '',
+                'client_uuid' => 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', 'issue_date' => '2026-11-21',
+                'business_reference' => 'SPC-NEW', 'business_reference_intent' => 'set',
+                'lines' => [['label' => 'Tampered', 'quantity' => '1', 'unit_price_excl_tax' => '10', 'tax_rate' => '20']],
+            ], 46);
+            self::fail('Office must not change a foreign-source reference.');
+        } catch (\LogicException $exception) {
+            self::assertStringContainsString('modifiable par cet utilisateur Office', $exception->getMessage());
+        }
     }
 
     public function testApiDevSysIssueUsesOneSessionBoundKeyAcrossUncertainRetryAndNeverUsesSql(): void
@@ -544,7 +537,7 @@ final class DevsysInvoiceDraftServiceTest extends TestCase
 
     public function testActionAvailabilityMarksApiActionsUnavailableAndHistoricalActionsAvailable(): void
     {
-        $_ENV['OFFICE_INVOICE_DRAFT_WRITE_API_ENABLED'] = 'false';
+        $_ENV['OFFICE_INVOICE_DRAFT_WRITE_API_ENABLED'] = 'true';
         $api = $this->api();
         $api->expects(self::exactly(3))->method('get')->willReturnOnConsecutiveCalls(
             $this->details(41, 'historical'),
@@ -553,7 +546,7 @@ final class DevsysInvoiceDraftServiceTest extends TestCase
         );
         $service = $this->service($api, $this->legacy());
         self::assertSame(['api_mode' => false, 'can_edit' => true, 'can_issue' => true, 'can_delete' => true], $service->actionAvailability(41));
-        self::assertSame(['api_mode' => true, 'can_edit' => false, 'can_issue' => false, 'can_delete' => false], $service->actionAvailability(42));
+        self::assertSame(['api_mode' => true, 'can_edit' => true, 'can_issue' => true, 'can_delete' => false], $service->actionAvailability(42));
         self::assertSame(['api_mode' => true, 'can_edit' => false, 'can_issue' => false, 'can_delete' => false], $service->actionAvailability(43));
     }
 

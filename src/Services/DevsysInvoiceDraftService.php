@@ -297,7 +297,7 @@ final class DevsysInvoiceDraftService
     private function eligible(InvoiceDetails $details): bool
     {
         return $details->origin?->kind === 'api'
-            && in_array($details->origin->sourceApp, ['devsys', 'spotcard', 'stationid', 'menuflow'], true)
+            && $details->origin->sourceApp === 'devsys'
             && $details->origin->apiUpdateEligibleForSource
             && $details->clientUuidProvided
             && $details->clientUuid !== null
