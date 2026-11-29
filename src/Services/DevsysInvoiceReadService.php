@@ -72,16 +72,19 @@ final class DevsysInvoiceReadService
         if ($details->id !== $invoiceId) throw new \UnexpectedValueException('The invoice detail response did not match the requested invoice.');
         if ($details->origin === null) throw new \LogicException('La provenance de cette facture API est inconnue.');
         if ($details->origin->kind === 'historical') return ['source' => 'historical'];
-        if (!in_array($details->status, ['issued', 'cancelled'], true) || !is_string($details->invoiceNumber) || trim($details->invoiceNumber) === '') {
-            throw new \LogicException('Les brouillons API doivent être ouverts dans l’éditeur de facture.');
+        if (!in_array($details->status, ['draft', 'issued', 'cancelled'], true)
+            || ($details->status === 'draft' && $details->invoiceNumber !== null)
+            || ($details->status !== 'draft' && (!is_string($details->invoiceNumber) || trim($details->invoiceNumber) === ''))) {
+            throw new \LogicException('Le statut ou le numéro de cette facture API est incohérent.');
         }
-        if ($details->issuer === null) throw new \UnexpectedValueException('The issued API invoice is missing its immutable issuer snapshot.');
+        if ($details->status !== 'draft' && $details->issuer === null) throw new \UnexpectedValueException('The issued API invoice is missing its immutable issuer snapshot.');
 
         $client = $details->client;
         $issuer = $details->issuer;
         $invoice = [
             'id' => $details->id,
             'invoice_number' => $details->invoiceNumber,
+            'source_app' => $details->origin->sourceApp,
             'business_reference' => $details->businessReference,
             'status' => $details->status,
             'issue_date' => $details->issueDate,
@@ -99,30 +102,30 @@ final class DevsysInvoiceReadService
             'client_email' => $client->get('email'),
             'client_siret' => $client->get('siret'),
             'client_vat_number' => $client->get('vat_number'),
-            'issuer_legal_name' => $issuer->get('legal_name'),
-            'issuer_trading_name' => $issuer->get('trading_name'),
-            'issuer_legal_form' => $issuer->get('legal_form'),
-            'issuer_share_capital' => $issuer->get('share_capital'),
-            'issuer_address_line1' => $issuer->get('address_line1'),
-            'issuer_address_line2' => $issuer->get('address_line2'),
-            'issuer_postal_code' => $issuer->get('postal_code'),
-            'issuer_city' => $issuer->get('city'),
-            'issuer_country' => $issuer->get('country'),
-            'issuer_email' => $issuer->get('email'),
-            'issuer_phone' => $issuer->get('phone'),
-            'issuer_website' => $issuer->get('website'),
-            'issuer_siret' => $issuer->get('siret'),
-            'issuer_siren' => $issuer->get('siren'),
-            'issuer_vat_number' => $issuer->get('vat_number'),
-            'issuer_ape_code' => $issuer->get('ape_code'),
-            'issuer_rcs_city' => $issuer->get('rcs_city'),
-            'issuer_bank_name' => $issuer->get('bank_name'),
-            'issuer_iban' => $issuer->get('iban'),
-            'issuer_bic' => $issuer->get('bic'),
-            'issuer_invoice_footer' => $issuer->get('invoice_footer'),
-            'issuer_invoice_note_pmd' => $issuer->get('invoice_note_pmd'),
-            'issuer_invoice_note_pmt' => $issuer->get('invoice_note_pmt'),
-            'issuer_invoice_note_aab' => $issuer->get('invoice_note_aab'),
+            'issuer_legal_name' => $issuer?->get('legal_name'),
+            'issuer_trading_name' => $issuer?->get('trading_name'),
+            'issuer_legal_form' => $issuer?->get('legal_form'),
+            'issuer_share_capital' => $issuer?->get('share_capital'),
+            'issuer_address_line1' => $issuer?->get('address_line1'),
+            'issuer_address_line2' => $issuer?->get('address_line2'),
+            'issuer_postal_code' => $issuer?->get('postal_code'),
+            'issuer_city' => $issuer?->get('city'),
+            'issuer_country' => $issuer?->get('country'),
+            'issuer_email' => $issuer?->get('email'),
+            'issuer_phone' => $issuer?->get('phone'),
+            'issuer_website' => $issuer?->get('website'),
+            'issuer_siret' => $issuer?->get('siret'),
+            'issuer_siren' => $issuer?->get('siren'),
+            'issuer_vat_number' => $issuer?->get('vat_number'),
+            'issuer_ape_code' => $issuer?->get('ape_code'),
+            'issuer_rcs_city' => $issuer?->get('rcs_city'),
+            'issuer_bank_name' => $issuer?->get('bank_name'),
+            'issuer_iban' => $issuer?->get('iban'),
+            'issuer_bic' => $issuer?->get('bic'),
+            'issuer_invoice_footer' => $issuer?->get('invoice_footer'),
+            'issuer_invoice_note_pmd' => $issuer?->get('invoice_note_pmd'),
+            'issuer_invoice_note_pmt' => $issuer?->get('invoice_note_pmt'),
+            'issuer_invoice_note_aab' => $issuer?->get('invoice_note_aab'),
             'payment_terms' => $details->metadata['payment_terms'] ?? null,
             'payment_method' => $details->metadata['payment_method'] ?? null,
             'public_note' => $details->metadata['public_note'] ?? null,

@@ -43,7 +43,8 @@ export default class Invoices extends Core {
                             name: "view",
                             label: "Voir la facture",
                             icon: "bi-eye-fill",
-                            visible: (invoice) => !isDraft(invoice),
+                            visible: (invoice) => !isDraft(invoice)
+                                || (invoice.api_mode === true && invoice.can_edit === false),
                         },
                     ],
                     formatters: {

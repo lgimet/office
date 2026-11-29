@@ -25,7 +25,9 @@
 .invoice-view__meta-grid dt { color: var(--on-surface-variant); font-size: var(--text-xs); }
 .invoice-view__meta-grid dd { margin: 3px 0 0; color: var(--on-surface); font-size: var(--text-sm); overflow-wrap: anywhere; }
 .invoice-status--issued { color: var(--primary); }
+.invoice-status--draft { color: var(--on-surface-variant); }
 .invoice-status--cancelled { color: var(--error); }
+.invoice-view__readonly-notice { margin-top: .35rem !important; color: var(--on-surface-variant) !important; font-size: .72rem !important; }
 .invoice-readonly-table { overflow-x: auto; }
 .invoice-readonly-table__head, .invoice-readonly-table__row { display: grid; grid-template-columns: 28px minmax(180px, 1.7fr) 70px 80px 110px 110px 70px 120px; gap: 10px; align-items: center; min-width: 800px; }
 .invoice-readonly-table__head { padding: 8px 0; color: var(--on-surface-variant); font-size: var(--text-xs); font-weight: 600; }

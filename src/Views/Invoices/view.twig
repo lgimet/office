@@ -1,4 +1,6 @@
 {% set is_cancelled = invoice.status == 'cancelled' %}
+{% set is_draft = invoice.status == 'draft' %}
+{% set source_labels = {'devsys': 'DevSys', 'spotcard': 'SpotCard', 'stationid': 'StationID', 'menuflow': 'MenuFlow'} %}
 <section class="invoice-view">
     <header class="invoice-editor__header invoice-view__header">
         <div class="invoice-header__main">
@@ -7,9 +9,9 @@
             </div>
             <div class="invoice-header__identity">
                 <div class="invoice-header__title-row">
-                    <h2>Facture {{ invoice.invoice_number }}</h2>
-                    <span class="invoice-status {{ is_cancelled ? 'invoice-status--cancelled' : 'invoice-status--issued' }}">
-                        {{ is_cancelled ? 'Annulée' : 'Émise' }}
+                    <h2>{{ is_draft ? 'Brouillon #' ~ invoice.id : 'Facture ' ~ invoice.invoice_number }}</h2>
+                    <span class="invoice-status {{ is_cancelled ? 'invoice-status--cancelled' : (is_draft ? 'invoice-status--draft' : 'invoice-status--issued') }}">
+                        {{ is_cancelled ? 'Annulée' : (is_draft ? 'Brouillon' : 'Émise') }}
                     </span>
                 </div>
                 {% if not api_mode or (pdf_enabled and pdf_available|default(false)) %}<a class="m-btn m-btn--outline" href="/Invoices/{{ invoice.id }}/pdf" target="_blank" rel="noopener">PDF</a>{% endif %}
@@ -23,11 +25,14 @@
                     {% endif %}
                 {% endif %}
                 <p>{{ invoice.client_name }}</p>
+                {% if is_draft and invoice.source_app != 'devsys' %}
+                    <p class="invoice-view__readonly-notice">Brouillon {{ source_labels[invoice.source_app]|default('externe') }} · contenu commercial en lecture seule dans Office.</p>
+                {% endif %}
             </div>
         </div>
         <div class="invoice-header__meta">
-            <span>Émise le <strong>{{ invoice.issue_date|date('d/m/Y') }}</strong></span>
-            {% if invoice.issued_at %}<span>Enregistrée le <strong>{{ invoice.issued_at|date('d/m/Y') }}</strong></span>{% endif %}
+            <span>{{ is_draft ? 'Date prévue' : 'Émise le' }} <strong>{{ invoice.issue_date ? invoice.issue_date|date('d/m/Y') : '—' }}</strong></span>
+            {% if invoice.issued_at and not is_draft %}<span>Enregistrée le <strong>{{ invoice.issued_at|date('d/m/Y') }}</strong></span>{% endif %}
             {% if invoice.due_date %}<span>Échéance le <strong>{{ invoice.due_date|date('d/m/Y') }}</strong></span>{% endif %}
         </div>
     </header>
@@ -53,12 +58,12 @@
             <div><dt>Délai de paiement</dt><dd>{{ invoice.payment_terms ?: '—' }}</dd></div>
             <div><dt>Mode de paiement</dt><dd>{{ invoice.payment_method ?: '—' }}</dd></div>
             <div><dt>Devise</dt><dd>{{ invoice.currency }}</dd></div>
-            <div><dt>Statut</dt><dd>{{ is_cancelled ? 'Annulée' : 'Émise' }}</dd></div>
+            <div><dt>Statut</dt><dd>{{ is_cancelled ? 'Annulée' : (is_draft ? 'Brouillon' : 'Émise') }}</dd></div>
             {% if invoice.business_reference %}<div><dt>Référence métier</dt><dd>{{ invoice.business_reference }}</dd></div>{% endif %}
         </dl>
     </section>
 
-    {% if api_mode %}
+    {% if api_mode and invoice.issuer_legal_name %}
         <section class="invoice-card invoice-view__issuer">
             <h3>Émetteur (instantané enregistré à l’émission)</h3>
             <strong>{{ invoice.issuer_legal_name }}</strong>
@@ -80,6 +85,11 @@
             {% if invoice.issuer_iban %}<small>IBAN {{ invoice.issuer_iban }}</small>{% endif %}
             {% if invoice.issuer_bic %}<small>BIC {{ invoice.issuer_bic }}</small>{% endif %}
             {% if invoice.issuer_invoice_footer %}<p>{{ invoice.issuer_invoice_footer }}</p>{% endif %}
+        </section>
+    {% elseif api_mode and is_draft %}
+        <section class="invoice-card invoice-view__issuer">
+            <h3>Émetteur</h3>
+            <p>Les informations d’émetteur seront figées lors de l’émission.</p>
         </section>
     {% endif %}
 
