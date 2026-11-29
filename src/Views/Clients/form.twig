@@ -122,4 +122,25 @@
             <label for="client-notes">Notes internes</label>
         </div>
     </fieldset>
+
+    {% if client.id %}
+        <fieldset class="form-group client-source-access">
+            <legend>Applications autorisées à facturer</legend>
+            <p class="form-help">Seules les applications sélectionnées peuvent créer ou modifier un brouillon pour ce client et le faire émettre.</p>
+            <input type="hidden" id="client-source-access-etag" value="{{ source_access.etag ?? '' }}">
+            {% set source_options = {'spotcard': 'SpotCard', 'stationid': 'StationID', 'menuflow': 'MenuFlow'} %}
+            {% for source, label in source_options %}
+                <label class="client-source-access__option">
+                    <input type="checkbox" name="invoice_sources[]" value="{{ source }}" {% if source in (source_access.sources ?? []) %}checked{% endif %} {% if not (source_access.can_manage ?? false) %}disabled{% endif %}>
+                    <span>{{ label }}</span>
+                </label>
+            {% endfor %}
+            {% if source_access.can_manage ?? false %}
+                <button type="button" id="save-client-source-access" class="m-btn m-btn--outline">Enregistrer les autorisations</button>
+            {% else %}
+                <p class="form-help">Lecture seule. Seul un propriétaire ou administrateur du tenant peut modifier ces autorisations.</p>
+            {% endif %}
+            <p class="form-help">Une révocation bloque les futures opérations commerciales de l’application, sans modifier les factures déjà émises.</p>
+        </fieldset>
+    {% endif %}
 </form>

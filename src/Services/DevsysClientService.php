@@ -17,7 +17,7 @@ final class DevsysClientService
     {
     }
 
-    /** @return array{client: array<string, mixed>, etag: ?string} */
+    /** @return array{client: array<string, mixed>, etag: ?string, source_access?: array{sources: list<string>, etag: ?string, can_manage: bool}} */
     public function form(?string $clientUuid): array
     {
         if ($clientUuid === null || $clientUuid === '') {
@@ -29,15 +29,29 @@ final class DevsysClientService
                     'country_code' => 'FR',
                 ],
                 'etag' => null,
+                'source_access' => ['sources' => [], 'etag' => null, 'can_manage' => false],
             ];
         }
 
         $client = $this->clientsApi->get($clientUuid);
+        $sourceAccess = $this->clientsApi->sourceAccess($clientUuid);
 
         return [
             'client' => $this->toFormValues($client),
             'etag' => $client->etag,
+            'source_access' => [
+                'sources' => $sourceAccess->sources,
+                'etag' => $sourceAccess->etag,
+                'can_manage' => $sourceAccess->canManage,
+            ],
         ];
+    }
+
+    /** @param list<string> $sources @return array{sources: list<string>, etag: string} */
+    public function replaceSourceAccess(string $clientUuid, array $sources, string $etag): array
+    {
+        $result = $this->clientsApi->replaceSourceAccess($clientUuid, $sources, $etag);
+        return ['sources' => $result->sources, 'etag' => $result->etag];
     }
 
     public function save(array $values): ClientDetails

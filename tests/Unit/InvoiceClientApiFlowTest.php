@@ -71,6 +71,22 @@ final class InvoiceClientApiFlowTest extends TestCase
         self::assertSame('Jean Dupont', $service->invoiceClient(self::UUID)['display_name']);
     }
 
+    public function testClientFormReadsRealSourceAccessAndItsConcurrencyTag(): void
+    {
+        $history = [];
+        $stack = HandlerStack::create(new MockHandler([
+            new Response(200, ['ETag' => '"client-v1"'], json_encode(['success' => true, 'data' => ['client' => $this->clientData()]], JSON_THROW_ON_ERROR)),
+            new Response(200, ['ETag' => '"access-v3"'], json_encode(['success' => true, 'data' => ['sources' => ['spotcard', 'stationid'], 'can_manage' => true]], JSON_THROW_ON_ERROR)),
+        ]));
+        $stack->push(\GuzzleHttp\Middleware::history($history));
+        $form = $this->service($stack)->form(self::UUID);
+
+        self::assertSame(['spotcard', 'stationid'], $form['source_access']['sources']);
+        self::assertSame('"access-v3"', $form['source_access']['etag']);
+        self::assertTrue($form['source_access']['can_manage']);
+        self::assertSame(['/api/v1/clients/'.self::UUID, '/api/v1/clients/'.self::UUID.'/source-access'], array_map(static fn ($entry): string => $entry['request']->getUri()->getPath(), $history));
+    }
+
     public function testSaveDraftUsesApiSnapshotAndInternalId(): void
     {
         $repository = new CapturingInvoiceRepository();

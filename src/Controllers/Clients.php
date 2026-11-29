@@ -149,6 +149,35 @@ class Clients extends BaseController
 
     #[Route(method: 'POST')]
     #[AuthRequired]
+    public function saveSourceAccess(array $input): Response
+    {
+        $data = $this->payload($input);
+        $clientUuid = is_string($data['id'] ?? null) ? $data['id'] : '';
+        $etag = is_string($data['etag'] ?? null) ? $data['etag'] : '';
+        $sources = $data['sources'] ?? null;
+        if ($clientUuid === '' || $etag === '' || !is_array($sources) || !array_is_list($sources)) {
+            return (new Response())->setError(422, 'Les autorisations de facturation sont invalides.');
+        }
+        try {
+            $result = $this->clientService->replaceSourceAccess($clientUuid, $sources, $etag);
+            return (new Response())
+                ->setPayload($result)
+                ->setToast('Autorisations de facturation enregistrées.');
+        } catch (DevsysApiException $exception) {
+            if ($exception->getStatusCode() === 412) {
+                return (new Response())->setError(409, 'Les autorisations ont changé. Actualisez la fiche client avant de recommencer.');
+            }
+            if ($exception->getStatusCode() === 422 || $exception instanceof DevsysApiValidationException) {
+                return (new Response())->setError(422, 'La sélection des applications autorisées est invalide.');
+            }
+            return $this->apiError($exception);
+        } catch (\InvalidArgumentException) {
+            return (new Response())->setError(422, 'La sélection des applications autorisées est invalide.');
+        }
+    }
+
+    #[Route(method: 'POST')]
+    #[AuthRequired]
     public function toggle(array $input): Response
     {
         return (new Response())->setError(405, 'Cette action n’est plus disponible.');
