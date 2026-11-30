@@ -655,9 +655,10 @@ export default class Invoices extends Core {
         });
     }
 
-    view(id) {
+    view(id, { refresh = false } = {}) {
         this.actions = [];
         this.callAction("view", { id }, {
+            refresh,
             callback: (json) => {
                 if (!json.success) return;
                 const button = document.querySelector(`[data-facturx-generate="${Number(id)}"]`);
@@ -704,7 +705,7 @@ export default class Invoices extends Core {
                         callback: (result) => {
                             if (result.success) {
                                 UI.toast(result.toast || "Le règlement a été enregistré.", "ok");
-                                this.view(Number(id));
+                                this.view(Number(id), { refresh: true });
                                 return;
                             }
                             submit.disabled = false;
@@ -715,7 +716,7 @@ export default class Invoices extends Core {
                             UI.toast("Réponse réseau incertaine. Réessayez sans modifier le formulaire pour conserver la même clé de tentative.", "error");
                         },
                     });
-                }, { once: true });
+                });
             },
         });
     }
