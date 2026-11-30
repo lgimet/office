@@ -16,6 +16,6 @@ Le trajet reste contrôleur/service Office → `shared/InvoicesApi` → API. Auc
 
 La mise à jour Composer est limitée à `devsys/shared`; aucune mise à jour globale. `vendor/devsys/shared` occupe 1,3 Mio, dont 784 Kio de métadonnées Git. Les 17 Gio libres signalés au contrôle de fin sont sur `/dev/sdb`; aucun cache/worktree/release n'a été supprimé.
 
-Branche : `feature/office-invoice-payments-1`. PR Office à créer après la PR SDK. Aucune modification des assets compilés suivis n'a été détectée. Aucun déploiement ni accès métier de production.
+Branche : `feature/office-invoice-payments-1`, tête `b2e7df1d92ec06a22b7014d9c57b83271708fa72`. PR Office [#30](https://github.com/lgimet/office/pull/30), dépendante de l'API [#37](https://github.com/lgimet/Office-Api/pull/37) et du SDK [#16](https://github.com/lgimet/shared/pull/16). Aucune modification des assets compilés suivis n'a été détectée. Aucun déploiement ni accès métier de production.
 
-**Verdict : `PARTIAL`** — UI et tests prêts à revue ; dépend de l'API et du SDK non encore intégrés.
+**Verdict : `PAYMENTS_IMPLEMENTED_READY_FOR_REVIEW`** — UI et tests sont prêts à revue dans la PR #30 ; l'API et le SDK correspondants sont proposés par les PR #37 et #16. Aucun merge ou déploiement.
