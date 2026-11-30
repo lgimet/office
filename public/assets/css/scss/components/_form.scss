@@ -180,6 +180,22 @@ select.form-control {
   font-size: 0.67rem;
   line-height: 1.45;
 }
+.client-source-access > .form-help,
+.client-source-access > #client-source-access-etag,
+.client-source-access > #save-client-source-access {
+  grid-column: 1 / -1;
+}
+.client-source-access__option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 34px;
+  color: var(--on-surface);
+  font-size: 0.76rem;
+}
+.client-source-access__option input {
+  accent-color: var(--primary);
+}
 .form-error-inline {
   display: block;
   margin-top: 2px;

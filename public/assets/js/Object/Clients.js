@@ -75,8 +75,46 @@ export default class Clients extends Core {
                     event.preventDefault();
                     this.save();
                 });
+
+                const accessButton = form.querySelector("#save-client-source-access");
+                accessButton?.addEventListener("click", () => this.saveSourceAccess());
             },
         });
+    }
+
+    async saveSourceAccess() {
+        const form = this.bodyRef.client_form;
+        const etag = form?.querySelector("#client-source-access-etag")?.value;
+        const id = form?.elements.id?.value;
+        const button = form?.querySelector("#save-client-source-access");
+        if (!form || !id || !etag || !button || button.disabled) return;
+
+        const sources = [...form.querySelectorAll('input[name="invoice_sources[]"]:checked')].map((input) => input.value);
+        button.disabled = true;
+        try {
+            await this.callAction("saveSourceAccess", { id, etag, sources }, {
+                callback: (json) => {
+                if (!json.success) {
+                    UI.toast(json.error?.message || "Les autorisations n’ont pas été enregistrées.", "error");
+                    return;
+                }
+
+                const nextEtag = json.data?.etag;
+                if (typeof nextEtag !== "string" || !Array.isArray(json.data?.sources)) {
+                    UI.toast("La réponse du service est incomplète. Actualisez la fiche avant de continuer.", "error");
+                    return;
+                }
+                form.querySelector("#client-source-access-etag").value = nextEtag;
+                form.querySelectorAll('input[name="invoice_sources[]"]').forEach((input) => {
+                    input.checked = json.data.sources.includes(input.value);
+                });
+                UI.toast(json.toast || "Autorisations de facturation enregistrées.", "ok");
+                },
+                onError: () => UI.toast("Le service des autorisations est indisponible. Aucune confirmation d’enregistrement n’a été reçue.", "error"),
+            });
+        } finally {
+            button.disabled = false;
+        }
     }
 
     save() {

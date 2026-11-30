@@ -71,6 +71,64 @@ final class InvoiceClientApiFlowTest extends TestCase
         self::assertSame('Jean Dupont', $service->invoiceClient(self::UUID)['display_name']);
     }
 
+    public function testClientFormReadsRealSourceAccessAndItsConcurrencyTag(): void
+    {
+        $history = [];
+        $stack = HandlerStack::create(new MockHandler([
+            new Response(200, ['ETag' => '"client-v1"'], json_encode(['success' => true, 'data' => ['client' => $this->clientData()]], JSON_THROW_ON_ERROR)),
+            new Response(200, ['ETag' => '"access-v3"'], json_encode(['success' => true, 'data' => ['sources' => ['spotcard', 'stationid'], 'can_manage' => true]], JSON_THROW_ON_ERROR)),
+        ]));
+        $stack->push(\GuzzleHttp\Middleware::history($history));
+        $form = $this->service($stack)->form(self::UUID);
+
+        self::assertSame(['spotcard', 'stationid'], $form['source_access']['sources']);
+        self::assertSame('"access-v3"', $form['source_access']['etag']);
+        self::assertTrue($form['source_access']['can_manage']);
+        self::assertSame(['/api/v1/clients/'.self::UUID, '/api/v1/clients/'.self::UUID.'/source-access'], array_map(static fn ($entry): string => $entry['request']->getUri()->getPath(), $history));
+    }
+
+    public function testSourceAccessSaveUsesSdkCsrfActionAndIgnoresBrowserTenant(): void
+    {
+        $history = [];
+        $stack = HandlerStack::create(new MockHandler([
+            new Response(200, ['ETag' => '"access-v2"'], json_encode(['success' => true, 'data' => ['sources' => ['spotcard']]], JSON_THROW_ON_ERROR)),
+            new Response(412, [], json_encode(['success' => false, 'error' => ['code' => 'PRECONDITION_FAILED', 'message' => 'stale']], JSON_THROW_ON_ERROR)),
+        ]));
+        $stack->push(\GuzzleHttp\Middleware::history($history));
+        $api = new ClientsApi(new DevsysApiClient(
+            new DevsysApiConfig('https://api.example.test/api/v1'),
+            new Client(['handler' => $stack, 'base_uri' => 'https://api.example.test/api/v1/', 'http_errors' => false]),
+        ));
+        $controller = new \App\Controllers\Clients($api, new DevsysClientService($api));
+
+        $saved = $controller->saveSourceAccess(['vars' => ['vars' => [
+            'id' => self::UUID,
+            'etag' => '"access-v1"',
+            'sources' => ['spotcard'],
+            'tenant_id' => 'forged-browser-tenant',
+        ]]]);
+        self::assertSame(200, $saved->getStatusCode());
+        self::assertSame('Autorisations de facturation enregistrées.', json_decode($saved->toJson(), true, 512, JSON_THROW_ON_ERROR)['toast']);
+        self::assertSame('/api/v1/clients/'.self::UUID.'/source-access', $history[0]['request']->getUri()->getPath());
+        self::assertSame('"access-v1"', $history[0]['request']->getHeaderLine('If-Match'));
+        self::assertSame(['sources' => ['spotcard']], json_decode((string) $history[0]['request']->getBody(), true, 512, JSON_THROW_ON_ERROR));
+        self::assertStringNotContainsString('forged-browser-tenant', (string) $history[0]['request']->getBody());
+
+        $stale = $controller->saveSourceAccess(['vars' => ['vars' => [
+            'id' => self::UUID, 'etag' => '"access-v1"', 'sources' => [],
+        ]]]);
+        self::assertSame(409, $stale->getStatusCode());
+        self::assertStringContainsString('ont changé', json_decode($stale->toJson(), true, 512, JSON_THROW_ON_ERROR)['error']['message']);
+
+        $invalid = $controller->saveSourceAccess(['vars' => ['vars' => [
+            'id' => self::UUID, 'sources' => ['spotcard'],
+        ]]]);
+        self::assertSame(422, $invalid->getStatusCode());
+        self::assertCount(2, $history);
+        $attributes = (new \ReflectionMethod(\App\Controllers\Clients::class, 'saveSourceAccess'))->getAttributes(\App\Core\Attributes\AuthRequired::class);
+        self::assertCount(1, $attributes);
+    }
+
     public function testSaveDraftUsesApiSnapshotAndInternalId(): void
     {
         $repository = new CapturingInvoiceRepository();
