@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2f3ea579b1fdaaea49c2b7c4f4ca5e6a",
+    "content-hash": "053000767369df7a4bc1d7203a7b0ede",
     "packages": [
         {
             "name": "devsys/shared",
-            "version": "dev-feature/office-client-source-access-1",
+            "version": "dev-feature/office-invoice-payments-1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/lgimet/shared.git",
-                "reference": "51373759fa2531e3a409dc6f15afc51cf8c5c45e"
+                "reference": "90609ffed069ecd80fb55b7e247184cb677826ed"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/lgimet/shared/zipball/51373759fa2531e3a409dc6f15afc51cf8c5c45e",
-                "reference": "51373759fa2531e3a409dc6f15afc51cf8c5c45e",
+                "url": "https://api.github.com/repos/lgimet/shared/zipball/90609ffed069ecd80fb55b7e247184cb677826ed",
+                "reference": "90609ffed069ecd80fb55b7e247184cb677826ed",
                 "shasum": ""
             },
             "require": {
@@ -47,7 +47,7 @@
                 "proprietary"
             ],
             "description": "Shared PHP client library for the Devsys API.",
-            "time": "2026-11-29T21:27:49+00:00"
+            "time": "2026-11-30T08:32:16+00:00"
         },
         {
             "name": "firebase/php-jwt",
