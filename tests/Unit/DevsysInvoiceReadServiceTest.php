@@ -83,6 +83,7 @@ final class DevsysInvoiceReadServiceTest extends TestCase
             'client' => ['name' => 'Snapshot Client', 'contact_name' => 'Snapshot Contact', 'address_line1' => '1 rue test', 'address_line2' => null, 'postal_code' => '75000', 'city' => 'Paris', 'country' => 'FR', 'phone' => null, 'email' => null, 'siret' => '123', 'vat_number' => null, 'uuid' => 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'],
             'issuer' => ['legal_name' => 'Snapshot Issuer', 'trading_name' => null, 'legal_form' => 'SAS', 'share_capital' => '1000.00', 'address_line1' => '2 rue test', 'address_line2' => null, 'postal_code' => '75001', 'city' => 'Paris', 'country' => 'FR', 'email' => null, 'phone' => null, 'website' => null, 'siret' => '456', 'siren' => '456', 'vat_number' => null, 'ape_code' => null, 'rcs_city' => 'Paris', 'bank_name' => null, 'iban' => 'FR761234', 'bic' => null, 'invoice_footer' => 'Snapshot footer'],
             'amounts' => ['subtotal_excl_tax' => '10.00', 'discount_total_excl_tax' => '0.00', 'tax_total' => '2.00', 'total_incl_tax' => '12.00'],
+            'payment_snapshot' => ['paid_at_issue' => '5.00', 'amount_due_at_issue' => '7.00'],
             'lines' => [[
                 'id' => 1, 'position' => 1, 'label' => 'Service', 'description' => 'Issued snapshot', 'quantity' => '1.000', 'unit' => 'unité',
                 'unit_price_excl_tax' => '10.00', 'discount_type' => null, 'discount_value' => null, 'discount_note' => null, 'tax_rate' => '20.00',
@@ -108,6 +109,8 @@ final class DevsysInvoiceReadServiceTest extends TestCase
         self::assertSame('issued', $result['invoice']['status']);
         self::assertSame('Service', $result['lines'][0]['label']);
         self::assertSame('12.00', $result['invoice']['total_incl_tax']);
+        self::assertSame('5.00', $result['invoice']['paid_at_issue']);
+        self::assertSame('7.00', $result['invoice']['amount_due_at_issue']);
     }
 
     public function testExternalApiDraftCanBeViewedWithoutAnIssuerSnapshot(): void
