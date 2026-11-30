@@ -24,4 +24,4 @@ Audits finaux `composer audit --locked` et `composer audit --locked --no-dev` : 
 
 `InvoicePdfService` active explicitement l’autoéchappement HTML ; le test couvre ce rendu. `BaseController` construit son propre environnement Twig sans option `autoescape`. Ce comportement préexistant de l’interface n’a pas été modifié dans ce lot de dépendances ; une activation globale doit être évaluée séparément pour ses effets sur les fragments HTML et les contextes d’attribut/JavaScript. Aucun test navigateur authentifié n’a été exécuté (`NOT_RUN`).
 
-Aucun changement d’asset métier, appel production, données, facture, archive, OIDC, release ou configuration serveur. PR de mise à jour prévue vers `main`, sans fusion ni déploiement.
+Aucun changement d’asset métier, appel production, données, facture, archive, OIDC, release ou configuration serveur. La [PR Office #32](https://github.com/lgimet/office/pull/32) est ouverte depuis le commit `2ba9d5448dd597a0888fb7d6b54539f9f71f7b4c` vers le `main` vérifié `f7113063e2bf9ba73dab3a389a41f17121e23691`. Elle est rapportée fusionnable, sans review ni statut de CI hébergée publié à la vérification ; elle n’a pas été fusionnée.
