@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b5c5b6caa4f7a9679bb8636429f5ef7f",
+    "content-hash": "216a4f37a0b6dea1fd8475ebcc684ec9",
     "packages": [
         {
             "name": "devsys/shared",
-            "version": "dev-feature/office-invoice-payments-facturx-1",
+            "version": "dev-main",
             "source": {
                 "type": "git",
                 "url": "https://github.com/lgimet/shared.git",
-                "reference": "52636ea376ccd40ebf978ae4164edfe6d974489a"
+                "reference": "e7c6f5eb8616f953037084bd95ec028c1eccec1f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/lgimet/shared/zipball/52636ea376ccd40ebf978ae4164edfe6d974489a",
-                "reference": "52636ea376ccd40ebf978ae4164edfe6d974489a",
+                "url": "https://api.github.com/repos/lgimet/shared/zipball/e7c6f5eb8616f953037084bd95ec028c1eccec1f",
+                "reference": "e7c6f5eb8616f953037084bd95ec028c1eccec1f",
                 "shasum": ""
             },
             "require": {
@@ -27,6 +27,7 @@
             "require-dev": {
                 "phpunit/phpunit": "^11.0"
             },
+            "default-branch": true,
             "type": "library",
             "autoload": {
                 "psr-4": {
@@ -47,7 +48,7 @@
                 "proprietary"
             ],
             "description": "Shared PHP client library for the Devsys API.",
-            "time": "2026-11-30T12:18:28+00:00"
+            "time": "2026-11-30T12:52:42+00:00"
         },
         {
             "name": "firebase/php-jwt",
