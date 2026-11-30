@@ -35,7 +35,7 @@ export class CustomMultiSelect {
   }
 
  renderOptions() {
-  this.dropdown.innerHTML = "";
+  this.dropdown.replaceChildren();
 
   const available = this.options
     .filter(opt => !this.values.includes(opt.value));
@@ -55,15 +55,19 @@ export class CustomMultiSelect {
   });
 
   if (!available.length) {
-    this.dropdown.innerHTML = `<div class="cms-empty">Plus d'éléments</div>`;
+    const empty = document.createElement("div");
+    empty.className = "cms-empty";
+    empty.textContent = "Plus d'éléments";
+    this.dropdown.appendChild(empty);
   }
 }
 
 
 
 renderLabel() {
+    this.label.replaceChildren();
     if (!this.values.length) {
-        this.label.innerHTML = this.placeholder;
+        this.label.textContent = this.placeholder ?? "";
         this.hidden.value = "[]";
         return;
     }
@@ -72,12 +76,18 @@ renderLabel() {
         this.values.includes(o.value)
     );
 
-    this.label.innerHTML = selected.map(o =>
-        `<span class="cms-badge" data-value="${o.value}">
-        ${o.label}
-        <span class="cms-remove">&times;</span>
-        </span>`
-    ).join("");
+    selected.forEach((option) => {
+        const badge = document.createElement("span");
+        badge.className = "cms-badge";
+        badge.dataset.value = String(option.value);
+        const label = document.createElement("span");
+        label.textContent = option.label == null ? "" : String(option.label);
+        const remove = document.createElement("span");
+        remove.className = "cms-remove";
+        remove.textContent = "×";
+        badge.append(label, remove);
+        this.label.appendChild(badge);
+    });
     this.hidden.value = JSON.stringify(this.values);
 }
 

@@ -38,7 +38,10 @@ export default class Clients extends Core {
                             };
                             const className = value === "active" ? "is-active" : "is-inactive";
 
-                            return `<span class="status-badge ${className}">${labels[value] || value}</span>`;
+                            const badge = document.createElement("span");
+                            badge.classList.add("status-badge", className);
+                            badge.textContent = labels[value] || String(value ?? "");
+                            return badge;
                         },
                     },
                     onError: () => {
