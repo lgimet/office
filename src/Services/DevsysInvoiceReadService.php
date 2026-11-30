@@ -92,6 +92,8 @@ final class DevsysInvoiceReadService
             'due_date' => $details->dueDate,
             'issued_at' => $details->metadata['issued_at'] ?? null,
             'currency' => $details->currency ?? 'EUR',
+            'paid_at_issue' => $details->paymentSnapshot?->paidAtIssue,
+            'amount_due_at_issue' => $details->paymentSnapshot?->amountDueAtIssue,
             'client_name' => $client->get('name'),
             'client_contact_name' => $client->get('contact_name'),
             'client_address_line1' => $client->get('address_line1'),

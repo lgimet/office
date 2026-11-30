@@ -131,6 +131,12 @@
     {% if api_mode %}
         <section class="invoice-card invoice-payment-card" aria-labelledby="invoice-payments-title">
             <h3 id="invoice-payments-title">Règlements</h3>
+            {% if invoice.paid_at_issue is not null and invoice.amount_due_at_issue is not null %}
+                <div class="invoice-payment-card__snapshot" aria-label="Montants figés sur le document à l’émission">
+                    <p>À l’émission — montant déjà payé <strong>{{ invoice.paid_at_issue|number_format(2, ',', ' ') }} {{ invoice.currency }}</strong></p>
+                    <p>À l’émission — net à payer <strong>{{ invoice.amount_due_at_issue|number_format(2, ',', ' ') }} {{ invoice.currency }}</strong></p>
+                </div>
+            {% endif %}
             {% if payment_journal_unavailable|default(false) %}
                 <p class="invoice-payment-card__unavailable">Le suivi des règlements est temporairement indisponible. Aucun solde n’est affiché.</p>
             {% elseif payment_journal %}
@@ -159,9 +165,6 @@
                     </div>
                 {% elseif not payment_summary.zeroTotal %}
                     <p class="invoice-payment-card__empty">Aucun règlement enregistré.</p>
-                {% endif %}
-                {% if invoice.status == 'draft' and payment_summary.paidAmount != '0.00' %}
-                    <p class="invoice-payment-card__warning">L’émission de ce brouillon reste bloquée tant que les documents ne prennent pas en charge les règlements préalables.</p>
                 {% endif %}
                 {% if payment_journal.canRecord and not payment_summary.zeroTotal and payment_summary.remainingAmount != '0.00' and invoice.status in ['draft', 'issued'] %}
                     <form class="invoice-payment-form" data-invoice-payment-form="{{ invoice.id }}">
