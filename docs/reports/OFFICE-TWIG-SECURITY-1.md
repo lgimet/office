@@ -18,6 +18,7 @@ L’audit a toutefois identifié des puits DOM qui inséraient en HTML des valeu
 - Branche de travail `feature/office-twig-security-1`, créée depuis ce main ; son point de départ et son arbre étaient identiques au main vérifié.
 - Twig verrouillé et installé : `v3.31.1`, référence source `6f6ec372231b53d1d564567a78beb8844cafa132`.
 - `devsys/shared` reste verrouillé sur `e7c6f5eb8616f953037084bd95ec028c1eccec1f`. `composer.json` et `composer.lock` n’ont pas été modifiés.
+- Commit de code et rapport : `2d1f0a2` (`fix(security): escape dynamic Office UI content`). PR Office **#33** : https://github.com/lgimet/office/pull/33, ouverte vers `main`, non fusionnée.
 - PHP CLI : 8.4.24 ; Composer : 2.10.2. `vendor/` : environ 540 Mio ; assets : 3,9 Mio. Pendant les contrôles, `/home/devsys` (`/dev/sdb`) disposait de 17 Gio libres et 12 % d’inodes utilisés. Aucun nettoyage ni installation Composer n’a été effectué.
 - La branche active, les releases et les configurations de production n’ont pas été consultées dans ce lot.
 
