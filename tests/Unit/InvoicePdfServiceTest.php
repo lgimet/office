@@ -33,14 +33,39 @@ final class InvoicePdfServiceTest extends TestCase
         (new InvoicePdfService($this->resolver()))->render($invoice, []);
     }
 
-    public function testUserContentIsEscapedWhileNewlinesRemainSafe(): void
+    public function testInvoiceTemplateEscapesUntrustedValuesAndKeepsSafeLineBreaks(): void
     {
         $invoice = $this->invoice();
         $invoice['client_name'] = '<script>alert("x")</script> Client & Associés';
         $invoice['public_note'] = "A < B\nC & D";
-        $pdf = (new InvoicePdfService($this->resolver()))->render($invoice, []);
+        $line = [
+            'position' => 1,
+            'label' => '<img src=x onerror=alert(1)> & service',
+            'description' => "Description <unsafe>\nwith & details",
+            'quantity' => '1',
+            'unit' => 'service',
+            'unit_price_excl_tax' => '10.00',
+            'tax_rate' => '20.00',
+            'line_subtotal_excl_tax' => '10.00',
+            'line_discount_excl_tax' => '0.00',
+            'discount_note' => null,
+        ];
+        $resolver = $this->resolver();
+        $service = new InvoicePdfService($resolver);
+        $twig = (new \ReflectionProperty(InvoicePdfService::class, 'twig'))->getValue($service);
+        $html = $twig->render('Invoices/pdf.twig', [
+            'invoice' => $invoice,
+            'lines' => [$line],
+            'template' => $resolver->resolveForInvoice($invoice),
+        ]);
+        $html = preg_replace('/\s+/', ' ', $html) ?? $html;
 
-        self::assertStringStartsWith('%PDF', $pdf);
+        self::assertStringContainsString('&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; Client &amp; Associés', $html);
+        self::assertStringContainsString('&lt;img src=x onerror=alert(1)&gt; &amp; service', $html);
+        self::assertStringContainsString('Description &lt;unsafe&gt;<br /> with &amp; details', $html);
+        self::assertStringContainsString('A &lt; B<br /> C &amp; D', $html);
+        self::assertStringNotContainsString('<script>alert', $html);
+        self::assertStringNotContainsString('<img src=x', $html);
     }
 
     public function testManyPersistedLinesProduceMultiplePages(): void
