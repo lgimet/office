@@ -15,6 +15,7 @@ use App\Services\InvoiceFacturXErrorFormatter;
 use App\Services\InvoicePdfService;
 use Devsys\Shared\Api\Devsys\Exception\DevsysApiException;
 use Devsys\Shared\Api\Devsys\Exception\DevsysApiValidationException;
+use Devsys\Shared\Api\Devsys\Invoices\Dto\CreateInvoicePaymentRequest;
 
 class Invoices extends BaseController
 {
@@ -187,6 +188,15 @@ class Invoices extends BaseController
                             $view['pdf_available'] = false;
                         }
                     }
+                    try {
+                        $journal = $this->invoiceRead->invoicePayments($id);
+                        $view['payment_journal'] = $journal;
+                    } catch (\Throwable) {
+                        // Payment unavailability must not invent a zero balance or hide the invoice.
+                        $view['payment_journal'] = null;
+                        $view['payment_journal_unavailable'] = true;
+                    }
+                    $view['payment_idempotency_key'] = bin2hex(random_bytes(24));
                 }
             }
             $view ??= $this->service->view($id);
@@ -252,6 +262,57 @@ class Invoices extends BaseController
             return $this->invoiceDraftApiError($exception);
         } catch (\Throwable) {
             return (new Response())->setError(422, 'Les données figées ne permettent pas de produire le PDF de cette facture.');
+        }
+    }
+
+    #[Route(method: 'POST')]
+    #[AuthRequired]
+    public function recordPayment(array $input): Response
+    {
+        if (($_ENV['OFFICE_INVOICE_READ_API_ENABLED'] ?? 'false') !== 'true') return (new Response())->setError(404, 'Le suivi des règlements API est indisponible.');
+        try {
+            $data = $this->payload($input);
+            $this->draftWrites->assertNoTenantSelectors($data);
+            if (array_diff(array_keys($data), ['id', 'amount', 'effective_date', 'payment_method', 'external_reference', 'idempotency_key']) !== []) {
+                return (new Response())->setError(422, 'Le formulaire de règlement contient des champs non pris en charge.');
+            }
+            $id = filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($id === false) return (new Response())->setError(422, 'La facture demandée est invalide.');
+            $view = $this->invoiceRead->view((int) $id);
+            if (($view['source'] ?? null) !== 'api' || !in_array($view['invoice']['status'] ?? null, ['draft', 'issued'], true)) {
+                return (new Response())->setError(409, 'Un règlement ne peut être ajouté qu’à une facture API active.');
+            }
+            $request = new CreateInvoicePaymentRequest(
+                is_string($data['amount'] ?? null) ? $data['amount'] : '',
+                is_string($data['effective_date'] ?? null) ? $data['effective_date'] : '',
+                is_string($data['payment_method'] ?? null) ? $data['payment_method'] : '',
+                !array_key_exists('external_reference', $data) || $data['external_reference'] === null ? null : (is_string($data['external_reference']) ? $data['external_reference'] : throw new \InvalidArgumentException('La référence de règlement est invalide.')),
+            );
+            $key = is_string($data['idempotency_key'] ?? null) ? $data['idempotency_key'] : '';
+            $result = $this->invoiceRead->recordInvoicePayment((int) $id, $request, $key);
+            return (new Response())->setId((int) $id)
+                ->setPayload(['payment_id' => $result->payment['id'], 'replayed' => $result->replayed])
+                ->setToast($result->replayed ? 'Ce règlement était déjà enregistré.' : 'Le règlement a été enregistré.');
+        } catch (DevsysApiValidationException $exception) {
+            error_log(sprintf('[Devsys API] invoice payment status=%s code=%s request_id=%s', $exception->getStatusCode(), $exception->getErrorCode() ?? 'none', $exception->getRequestId() ?? 'none'));
+            return (new Response())->setError($exception->getStatusCode(), match ($exception->getErrorCode()) {
+                'INVOICE_PAYMENT_EXCEEDS_BALANCE' => 'Le montant dépasse le reste à payer.',
+                'INVOICE_PREPAID_DOCUMENT_NOT_SUPPORTED' => 'Cette facture déjà réglée ne peut pas encore être émise avec les documents actuels.',
+                default => 'L’API a refusé le règlement. Vérifiez le montant, la date et le mode de paiement.',
+            });
+        } catch (DevsysApiException $exception) {
+            error_log(sprintf('[Devsys API] invoice payment status=%s code=%s request_id=%s', $exception->getStatusCode() ?? 'network', $exception->getErrorCode() ?? 'none', $exception->getRequestId() ?? 'none'));
+            $status = $exception->getStatusCode();
+            return (new Response())->setError(in_array($status, [401, 403, 404, 409], true) ? $status : 503, match ($exception->getErrorCode()) {
+                'INVOICE_PAYMENT_EXCEEDS_BALANCE' => 'Le montant dépasse le reste à payer.',
+                'INVOICE_CLIENT_ASSOCIATION_REQUIRED' => 'La source n’est plus autorisée à utiliser ce client.',
+                'IDEMPOTENCY_CONFLICT' => 'Cette clé de tentative est déjà liée à un autre règlement. Rechargez la fiche avant de recommencer.',
+                default => $status === 403 ? 'Vous n’êtes pas autorisé à enregistrer ce règlement.' : 'Le service de factures est temporairement indisponible.',
+            });
+        } catch (\InvalidArgumentException $exception) {
+            return (new Response())->setError(422, $exception->getMessage());
+        } catch (\Throwable) {
+            return (new Response())->setError(503, 'Le règlement n’a pas pu être enregistré. Vérifiez le journal avant de réessayer.');
         }
     }
 

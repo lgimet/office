@@ -655,9 +655,10 @@ export default class Invoices extends Core {
         });
     }
 
-    view(id) {
+    view(id, { refresh = false } = {}) {
         this.actions = [];
         this.callAction("view", { id }, {
+            refresh,
             callback: (json) => {
                 if (!json.success) return;
                 const button = document.querySelector(`[data-facturx-generate="${Number(id)}"]`);
@@ -693,6 +694,29 @@ export default class Invoices extends Core {
                         onError: () => { pdfButton.disabled = false; UI.toast("Le PDF n’a pas pu être généré. La facture reste inchangée.", "error"); },
                     });
                 }, { once: true });
+                const paymentForm = document.querySelector(`[data-invoice-payment-form="${Number(id)}"]`);
+                if (paymentForm) paymentForm.addEventListener("submit", (event) => {
+                    event.preventDefault();
+                    const submit = paymentForm.querySelector('button[type="submit"]');
+                    if (!submit || submit.disabled) return;
+                    submit.disabled = true;
+                    const data = Object.fromEntries(new FormData(paymentForm).entries());
+                    this.callAction("recordPayment", data, {
+                        callback: (result) => {
+                            if (result.success) {
+                                UI.toast(result.toast || "Le règlement a été enregistré.", "ok");
+                                this.view(Number(id), { refresh: true });
+                                return;
+                            }
+                            submit.disabled = false;
+                            UI.toast(result.error?.message || "Le règlement n’a pas été enregistré.", "error");
+                        },
+                        onError: () => {
+                            submit.disabled = false;
+                            UI.toast("Réponse réseau incertaine. Réessayez sans modifier le formulaire pour conserver la même clé de tentative.", "error");
+                        },
+                    });
+                });
             },
         });
     }

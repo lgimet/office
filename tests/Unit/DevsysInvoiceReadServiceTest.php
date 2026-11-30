@@ -9,6 +9,7 @@ use Devsys\Shared\Api\Devsys\Configuration\DevsysApiConfig;
 use Devsys\Shared\Api\Devsys\Exception\DevsysApiResponseException;
 use Devsys\Shared\Api\Devsys\Http\DevsysApiClient;
 use Devsys\Shared\Api\Devsys\Invoices\InvoicesApi;
+use Devsys\Shared\Api\Devsys\Invoices\Dto\InvoicePaymentJournal;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -166,6 +167,45 @@ final class DevsysInvoiceReadServiceTest extends TestCase
         self::assertSame('/api/v1/invoices/42/pdf', $history[1]['request']->getUri()->getPath());
         self::assertSame('POST', $history[1]['request']->getMethod());
         self::assertSame('Bearer office-token', $history[2]['request']->getHeaderLine('Authorization'));
+    }
+
+    public function testPaymentJournalUsesSharedSdkAndRendersOnlyWhenApiProvidesPermission(): void
+    {
+        $history = [];
+        $response = ['success' => true, 'data' => [
+            'invoice_id' => 84,
+            'payment_summary' => ['total_incl_tax' => '650.00', 'paid_amount' => '250.00', 'remaining_amount' => '400.00', 'payment_status' => 'partially_paid', 'zero_total' => false],
+            'payments' => [['id' => 3, 'amount' => '250.00', 'currency' => 'EUR', 'payment_method' => 'bank_transfer', 'effective_date' => '2026-11-29', 'external_reference' => 'SYNTHETIC-REF', 'origin' => 'office', 'created_at' => '2026-11-29 12:00:00']],
+            'pagination' => ['page' => 1, 'per_page' => 50, 'total' => 1, 'total_pages' => 1],
+            'permissions' => ['can_record' => true],
+        ]];
+        $client = $this->client($history, new Response(200, [], json_encode($response, JSON_THROW_ON_ERROR)));
+        $journal = (new DevsysInvoiceReadService(new InvoicesApi($client)))->invoicePayments(84);
+        self::assertInstanceOf(InvoicePaymentJournal::class, $journal);
+        self::assertSame('400.00', $journal->remainingAmount);
+        self::assertTrue($journal->canRecord);
+        self::assertSame('invoices/84/payments', $history[0]['request']->getUri()->getPath());
+        self::assertSame('GET', $history[0]['request']->getMethod());
+        self::assertStringNotContainsString('tenant_', (string) $history[0]['request']->getUri());
+
+        $twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader(dirname(__DIR__, 2).'/src/Views'));
+        $html = $twig->render('Invoices/view.twig', [
+            'api_mode' => true, 'invoice' => ['id' => 84, 'status' => 'issued', 'invoice_number' => '2026-0008', 'client_name' => 'Client synthétique', 'currency' => 'EUR', 'total_incl_tax' => '650.00'],
+            'lines' => [], 'payment_journal' => $journal, 'payment_journal_unavailable' => false, 'payment_idempotency_key' => str_repeat('a', 48),
+        ]);
+        self::assertStringContainsString('Règlements', $html);
+        self::assertStringContainsString('650,00 EUR', $html);
+        self::assertStringContainsString('250,00 EUR', $html);
+        self::assertStringContainsString('400,00 EUR', $html);
+        self::assertStringContainsString('Enregistrer le règlement', $html);
+        self::assertStringContainsString('SYNTHETIC-REF', $html);
+
+        $readOnly = new InvoicePaymentJournal(84, '650.00', '250.00', '400.00', 'partially_paid', false, $journal->payments, 1, 50, 1, false);
+        $html = $twig->render('Invoices/view.twig', [
+            'api_mode' => true, 'invoice' => ['id' => 84, 'status' => 'issued', 'invoice_number' => '2026-0008', 'client_name' => 'Client synthétique', 'currency' => 'EUR', 'total_incl_tax' => '650.00'],
+            'lines' => [], 'payment_journal' => $readOnly, 'payment_journal_unavailable' => false,
+        ]);
+        self::assertStringNotContainsString('data-invoice-payment-form', $html);
     }
 
     public function testUnknownApiProvenanceDoesNotFallBackToLocalInvoiceData(): void

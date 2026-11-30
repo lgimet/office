@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use Devsys\Shared\Api\Devsys\Invoices\Dto\InvoiceListQuery;
+use Devsys\Shared\Api\Devsys\Invoices\Dto\{CreateInvoicePaymentRequest, InvoicePaymentJournal, InvoicePaymentResult};
 use Devsys\Shared\Api\Devsys\Invoices\InvoicesApi;
 use Devsys\Shared\Api\Devsys\Http\DevsysApiBinaryResponse;
 
@@ -143,6 +144,13 @@ final class DevsysInvoiceReadService
     public function invoicePdfStatus(int $invoiceId): array { return $this->invoices->invoicePdfStatus($invoiceId); }
     public function generateInvoicePdf(int $invoiceId): array { return $this->invoices->generateInvoicePdf($invoiceId); }
     public function downloadInvoicePdf(int $invoiceId): DevsysApiBinaryResponse { return $this->invoices->downloadInvoicePdf($invoiceId); }
+
+    public function invoicePayments(int $invoiceId): InvoicePaymentJournal { return $this->invoices->invoicePayments($invoiceId); }
+
+    public function recordInvoicePayment(int $invoiceId, CreateInvoicePaymentRequest $request, string $idempotencyKey): InvoicePaymentResult
+    {
+        return $this->invoices->recordInvoicePayment($invoiceId, $request, $idempotencyKey);
+    }
 
     public function facturXStatus(int $invoiceId): array
     {

@@ -127,4 +127,63 @@
             <p class="invoice-summary__total">Total TTC <strong>{{ invoice.total_incl_tax|number_format(2, ',', ' ') }} {{ invoice.currency }}</strong></p>
         </aside>
     </div>
+
+    {% if api_mode %}
+        <section class="invoice-card invoice-payment-card" aria-labelledby="invoice-payments-title">
+            <h3 id="invoice-payments-title">Règlements</h3>
+            {% if payment_journal_unavailable|default(false) %}
+                <p class="invoice-payment-card__unavailable">Le suivi des règlements est temporairement indisponible. Aucun solde n’est affiché.</p>
+            {% elseif payment_journal %}
+                {% set payment_summary = payment_journal %}
+                {% if payment_summary.zeroTotal %}
+                    <p class="invoice-payment-card__status">Sans montant à régler</p>
+                {% else %}
+                    <div class="invoice-payment-card__summary">
+                        <p>Total TTC <strong>{{ payment_summary.totalInclTax|number_format(2, ',', ' ') }} {{ invoice.currency }}</strong></p>
+                        <p>Encaissé <strong>{{ payment_summary.paidAmount|number_format(2, ',', ' ') }} {{ invoice.currency }}</strong></p>
+                        <p>Reste à payer <strong>{{ payment_summary.remainingAmount|number_format(2, ',', ' ') }} {{ invoice.currency }}</strong></p>
+                    </div>
+                    <p class="invoice-payment-card__status">{{ {'unpaid': 'Non réglée', 'partially_paid': 'Partiellement réglée', 'paid': 'Réglée'}[payment_summary.paymentStatus] }}</p>
+                {% endif %}
+                {% if payment_journal.payments is not empty %}
+                    <div class="invoice-payment-list" role="list" aria-label="Historique des règlements">
+                        {% for payment in payment_journal.payments %}
+                            <div class="invoice-payment-list__row" role="listitem">
+                                <span>{{ payment['effective_date']|date('d/m/Y') }}</span>
+                                <strong>{{ payment['amount']|number_format(2, ',', ' ') }} {{ payment['currency'] }}</strong>
+                                <span>Virement bancaire</span>
+                                <span>{{ payment['origin'] == 'office' ? 'Saisi dans Office' : 'Importé de ' ~ payment['origin']|title }}</span>
+                                {% if payment['external_reference'] %}<span class="invoice-payment-list__reference">Réf. {{ payment['external_reference'] }}</span>{% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% elseif not payment_summary.zeroTotal %}
+                    <p class="invoice-payment-card__empty">Aucun règlement enregistré.</p>
+                {% endif %}
+                {% if invoice.status == 'draft' and payment_summary.paidAmount != '0.00' %}
+                    <p class="invoice-payment-card__warning">L’émission de ce brouillon reste bloquée tant que les documents ne prennent pas en charge les règlements préalables.</p>
+                {% endif %}
+                {% if payment_journal.canRecord and not payment_summary.zeroTotal and payment_summary.remainingAmount != '0.00' and invoice.status in ['draft', 'issued'] %}
+                    <form class="invoice-payment-form" data-invoice-payment-form="{{ invoice.id }}">
+                        <input type="hidden" name="id" value="{{ invoice.id }}">
+                        <input type="hidden" name="idempotency_key" value="{{ payment_idempotency_key }}">
+                        <label>Montant encaissé
+                            <input name="amount" type="number" inputmode="decimal" min="0.01" max="{{ payment_summary.remainingAmount }}" step="0.01" required>
+                        </label>
+                        <label>Date d’encaissement
+                            <input name="effective_date" type="date" value="{{ 'now'|date('Y-m-d', 'Europe/Paris') }}" max="{{ 'now'|date('Y-m-d', 'Europe/Paris') }}" required>
+                        </label>
+                        <label>Mode
+                            <select name="payment_method" required><option value="bank_transfer">Virement bancaire</option></select>
+                        </label>
+                        <label>Référence (facultatif)
+                            <input name="external_reference" type="text" maxlength="190" autocomplete="off">
+                        </label>
+                        <button class="m-btn m-btn--primary" type="submit">Enregistrer le règlement</button>
+                    </form>
+                {% endif %}
+                <p class="invoice-payment-card__note">Les règlements enregistrés sont un journal append-only. Une correction ou une extourne n’est pas disponible dans cette version.</p>
+            {% endif %}
+        </section>
+    {% endif %}
 </section>

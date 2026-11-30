@@ -55,11 +55,27 @@
 .invoice-view__bottom .invoice-summary { position: sticky; top: 12px; background: color-mix(in srgb, var(--secondary-container) 30%, var(--surface-base)); }
 .invoice-summary p { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0; color: var(--on-surface-variant); font-size: var(--text-sm); }
 .invoice-summary__total { color: var(--on-surface) !important; font-size: var(--text-md) !important; font-weight: 600; }
+.invoice-payment-card__summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.invoice-payment-card__summary p { display: flex; justify-content: space-between; gap: 8px; margin: 4px 0; color: var(--on-surface-variant); font-size: var(--text-sm); }
+.invoice-payment-card__summary strong, .invoice-payment-card__status { color: var(--on-surface); font-weight: 600; }
+.invoice-payment-card__status { margin: 10px 0; font-size: var(--text-sm); }
+.invoice-payment-card__empty, .invoice-payment-card__note, .invoice-payment-card__unavailable, .invoice-payment-card__warning { color: var(--on-surface-variant); font-size: var(--text-xs); }
+.invoice-payment-card__warning { padding: 10px 12px; border-left: 3px solid var(--tertiary); background: color-mix(in srgb, var(--tertiary) 10%, var(--surface-base)); }
+.invoice-payment-list { display: grid; margin: 12px 0; border-top: 1px solid var(--outline-variant); }
+.invoice-payment-list__row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; padding: 9px 0; border-bottom: 1px solid var(--outline-variant); color: var(--on-surface-variant); font-size: var(--text-xs); }
+.invoice-payment-list__row strong { color: var(--on-surface); }
+.invoice-payment-list__reference { overflow-wrap: anywhere; }
+.invoice-payment-form { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)) auto; align-items: end; gap: 10px; margin-top: 16px; }
+.invoice-payment-form label { display: grid; gap: 5px; color: var(--on-surface-variant); font-size: var(--text-xs); }
+.invoice-payment-form input, .invoice-payment-form select { box-sizing: border-box; width: 100%; min-width: 0; }
+.invoice-payment-form button { white-space: nowrap; }
+.invoice-payment-card__note { margin: 12px 0 0; }
 .invoice-view__bottom .invoice-summary hr { margin: 16px 0; border: 0; border-top: 1px solid var(--outline-variant); }
 @media (max-width: 800px) {
     .invoice-view__details, .invoice-view__bottom { grid-template-columns: 1fr; }
     .invoice-view__meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .invoice-view__bottom .invoice-summary { position: static; }
+    .invoice-payment-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {
     .invoice-view__header { align-items: flex-start; flex-direction: column; }
@@ -68,4 +84,6 @@
 @media (max-width: 480px) {
     .invoice-view__meta-grid { grid-template-columns: 1fr; }
     .invoice-card, .invoice-summary { padding: 10px; }
+    .invoice-payment-card__summary { grid-template-columns: 1fr; gap: 4px; }
+    .invoice-payment-form { grid-template-columns: 1fr; }
 }
