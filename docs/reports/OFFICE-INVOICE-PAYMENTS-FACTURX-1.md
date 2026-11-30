@@ -5,6 +5,7 @@
 ## Change and dependency
 
 Office base: `49e156cf97d3612a7d7d3c28a7803c5fd9e244bc`; branch `feature/office-invoice-payments-facturx-1`.
+Office PR #31 is open at https://github.com/lgimet/office/pull/31; code/report commit `e4a6be5092e91a951d8cd105b359ca2cc548fa78`.
 
 `DevsysInvoiceReadService` maps the optional immutable `paymentSnapshot` from `shared/InvoicesApi` to `paid_at_issue` and `amount_due_at_issue`. The invoice detail view shows these issue-time figures separately from the live payment journal, including when the journal is unavailable or the invoice total is zero. No existing commercial edit or payment actions changed.
 
