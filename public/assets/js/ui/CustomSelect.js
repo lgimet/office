@@ -299,10 +299,13 @@ export class CustomSelect extends EventTarget {
     }
   }
   renderOptions(data = this.data) {
-    this.dropdown.innerHTML = "";
+    this.dropdown.replaceChildren();
 
     if (!data.length) {
-      this.dropdown.innerHTML = `<div class="custom-select-empty">Aucun résultat</div>`;
+      const empty = document.createElement("div");
+      empty.className = "custom-select-empty";
+      empty.textContent = "Aucun résultat";
+      this.dropdown.appendChild(empty);
       return;
     }
 

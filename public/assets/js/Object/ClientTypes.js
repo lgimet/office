@@ -7,7 +7,12 @@ export default class ClientTypes extends Core {
         this.actions = [{ label: 'Ajouter un type de client', className: 'm-btn m-btn--primary', callback: () => this.openDialog() }];
         this.callAction('list', {}, { callback: (json) => {
             if (!json.success) return;
-            this.table = new DynamicTable('client-types-table', { actions: [{ name: 'edit', label: 'Modifier', icon: 'bi-pencil-fill' }, { name: 'toggle', label: 'Activer ou désactiver', icon: 'bi-power' }, { name: 'delete', label: 'Supprimer', icon: 'bi-trash3-fill' }], formatters: { is_active: value => `<span class="status-badge ${Number(value) ? 'is-active' : 'is-inactive'}">${Number(value) ? 'Actif' : 'Inactif'}</span>` } });
+            this.table = new DynamicTable('client-types-table', { actions: [{ name: 'edit', label: 'Modifier', icon: 'bi-pencil-fill' }, { name: 'toggle', label: 'Activer ou désactiver', icon: 'bi-power' }, { name: 'delete', label: 'Supprimer', icon: 'bi-trash3-fill' }], formatters: { is_active: value => {
+                const badge = document.createElement('span');
+                badge.classList.add('status-badge', Number(value) ? 'is-active' : 'is-inactive');
+                badge.textContent = Number(value) ? 'Actif' : 'Inactif';
+                return badge;
+            } } });
             this.table.on('edit', (event) => this.openDialog(this.table.getRowById(event.detail.id)?._data));
             this.table.on('toggle', (event) => this.request('toggle', event.detail.id));
             this.table.on('delete', (event) => { if (confirm('Supprimer ce type de client ?')) this.request('delete', event.detail.id); });

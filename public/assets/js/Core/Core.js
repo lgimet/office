@@ -98,11 +98,14 @@ export class Core extends EventTarget {
     const tab = document.createElement('div');
     tab.className = 'tab';
     tab.dataset.window = windowId;
-    tab.innerHTML = `
-        <span>${P.title}</span>
-        <span class="tab-dirty-indicator"></span>
-        <span class="tab-close">✕</span>
-    `;
+    const tabTitle = document.createElement('span');
+    tabTitle.textContent = P.title == null ? '' : String(P.title);
+    const dirtyIndicator = document.createElement('span');
+    dirtyIndicator.className = 'tab-dirty-indicator';
+    const closeIndicator = document.createElement('span');
+    closeIndicator.className = 'tab-close';
+    closeIndicator.textContent = '✕';
+    tab.append(tabTitle, dirtyIndicator, closeIndicator);
     this.tabsContainer.appendChild(tab);
     setTimeout(() => this.scrollTabIntoView(tab), 50);
 
@@ -112,7 +115,11 @@ export class Core extends EventTarget {
     windowDiv.id = windowId;
 	const windowBody = document.createElement('div');
     windowBody.className = `window-body ${[P.object, P.subobject, P.action].filter(Boolean).join('-')}`;
-    windowBody.innerHTML = `<h2>${P.action}</h2><p>Chargement...</p>`;
+    const heading = document.createElement('h2');
+    heading.textContent = P.action == null ? '' : String(P.action);
+    const loading = document.createElement('p');
+    loading.textContent = 'Chargement...';
+    windowBody.append(heading, loading);
     windowDiv.appendChild(windowBody);
     this.windowsContainer.appendChild(windowDiv);
 	const actions = this.getActions();
@@ -231,7 +238,12 @@ export class Core extends EventTarget {
 			btn.type = action.type ?? 'button';
 			btn.className = action.className ?? 'm-btn m-btn--primary';
 			if (action.icon) {
-				btn.innerHTML = `<i class="bi ${action.icon}"></i><span>${action.label ?? ''}</span>`;
+				const icon = document.createElement('i');
+				icon.classList.add('bi');
+				String(action.icon).split(/\s+/).filter((name) => /^[a-z0-9_-]+$/i.test(name)).forEach((name) => icon.classList.add(name));
+				const label = document.createElement('span');
+				label.textContent = action.label == null ? '' : String(action.label);
+				btn.append(icon, label);
 			} else {
 				btn.textContent = action.label ?? '';
 			}
@@ -287,7 +299,9 @@ export class Core extends EventTarget {
 
 			var contentHtml=null;
 			if( responseJson.html ) {
-				contentHtml = responseJson.html || `<pre>${JSON.stringify(responseJson.data, null, 2)}</pre>`;
+				// `html` is a server-rendered Twig fragment. Its templates use Twig's
+				// HTML autoescape; untrusted JSON data must never be interpolated here.
+				contentHtml = responseJson.html;
 				if(requestOptions.refresh === false) {
 					
 					this.openWindow({

@@ -156,13 +156,11 @@ export class DynamicTable extends EventTarget {
 			row.style.display = "grid";
 			row.classList.remove("model");
 			this.applyGridTemplate(row);
-			row.dataset.id = eval(`rowData.id`);
+			row.dataset.id = String(rowData.id ?? "");
 			row._data = rowData;
 			row.querySelectorAll(".cell").forEach((cell, index) => {
 				const col = this.columns[index];
-				const formatter = this.options.formatters[col];
-				if (formatter) cell.innerHTML = formatter(rowData[col], rowData);
-				else cell.textContent = rowData[col] ?? "";
+				this.setCellContent(cell, col, rowData);
 			});
 			if( this.options.callbackClick) {
 				row.classList.add("select-row");
@@ -188,7 +186,10 @@ export class DynamicTable extends EventTarget {
 				btn.className = "btn-action";
 				btn.type="button";
 				const name = typeof action === 'string' ? action : action.name;
-				btn.innerHTML = `<i class="bi ${this.icons[name] ?? action.icon ?? 'bi-three-dots'}"></i>`;
+				const icon = this.icons[name] ?? (typeof action === 'string' ? null : action.icon) ?? 'bi-three-dots';
+				const iconNode = document.createElement("i");
+				if (/^[a-z0-9_-]+$/i.test(icon)) iconNode.classList.add("bi", icon);
+				btn.appendChild(iconNode);
 				btn.title = typeof action === 'string' ? action : action.label;
 				btn.dataset.action = name;
 				actionsCell.appendChild(btn);
@@ -197,6 +198,16 @@ export class DynamicTable extends EventTarget {
 		}
 		this.body.insertBefore(row, this.sentinel);
 		});
+	}
+	setCellContent(cell, field, rowData) {
+		const formatter = this.options.formatters[field];
+		const value = formatter ? formatter(rowData[field], rowData) : rowData[field];
+		cell.replaceChildren();
+		if (value && typeof value === "object" && typeof value.nodeType === "number") {
+			cell.appendChild(value);
+			return;
+		}
+		cell.textContent = value == null ? "" : String(value);
 	}
 	clickRow(numRow) {
 		var rows=this.body.querySelectorAll(".flex-row:not(.model)");
@@ -280,9 +291,10 @@ export class DynamicTable extends EventTarget {
 	}
 	refreshRow(data) {
 		const row = this.getRowById(data.id);
-		row.querySelectorAll(".cell[data-field").forEach(
-			cell => cell.innerHTML = data[cell.dataset.field]
-		)
+		if (!row) return;
+		row.querySelectorAll(".cell[data-field]").forEach((cell) => {
+			this.setCellContent(cell, cell.dataset.field, data);
+		});
 	}
 	getRowById(id) {
 		var r=null;

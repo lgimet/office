@@ -53,10 +53,12 @@ export default class Invoices extends Core {
                                 draft: "Brouillon",
                                 issued: "Émise",
                                 cancelled: "Annulée",
-                            }[value] || value;
+                            }[value] || String(value ?? "");
                             const className = value === "draft" ? "is-inactive" : "is-active";
-
-                            return `<span class="status-badge ${className}">${label}</span>`;
+                            const badge = document.createElement("span");
+                            badge.classList.add("status-badge", className);
+                            badge.textContent = label;
+                            return badge;
                         },
                     },
                 });
@@ -146,7 +148,10 @@ export default class Invoices extends Core {
 
     addLine() {
         const row = document.createElement("div");
-        const defaultTaxRate = this.bodyRef.invoice_form.dataset.defaultTaxRate || "20";
+        const rawTaxRate = String(this.bodyRef.invoice_form.dataset.defaultTaxRate || "");
+        const defaultTaxRate = /^\d{1,3}(?:\.\d{1,2})?$/.test(rawTaxRate) && Number(rawTaxRate) <= 100
+            ? rawTaxRate
+            : "20";
 
         row.className = "invoice-line-row";
         row.innerHTML = `
@@ -163,7 +168,7 @@ export default class Invoices extends Core {
                     <option value="mois">mois</option>
                 </select>
                 <input name="unit_price_excl_tax" type="number" min="0" step="0.01" value="0">
-                <input name="tax_rate" type="number" min="0" step="0.01" value="${defaultTaxRate}">
+                <input name="tax_rate" type="number" min="0" step="0.01" value="20">
                 <strong class="line-total">0,00 €</strong>
                 <div class="line-actions">
                     <button type="button" class="invoice-discount-toggle">+ Remise</button>
@@ -211,6 +216,9 @@ export default class Invoices extends Core {
                 <button type="button" class="invoice-discount-remove">Retirer la remise</button>
             </div>
         `;
+
+        const taxRateInput = row.querySelector('[name="tax_rate"]');
+        if (taxRateInput) taxRateInput.value = defaultTaxRate;
 
         this.bodyRef.invoice_lines.appendChild(row);
         this.bindLine(row);

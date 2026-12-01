@@ -14,12 +14,14 @@ export class UI {
       info: "bi-info-circle-fill"
     };
 
+    const safeType = Object.hasOwn(icons, type) ? type : "info";
     const toast = document.createElement("div");
-    toast.className = `toast-alert toast-${type}`;
-    toast.innerHTML = `
-      <i class="bi ${icons[type] || icons.info}"></i>
-      <span>${message}</span>
-    `;
+    toast.classList.add("toast-alert", `toast-${safeType}`);
+    const icon = document.createElement("i");
+    icon.classList.add("bi", icons[safeType]);
+    const text = document.createElement("span");
+    text.textContent = message == null ? "" : String(message);
+    toast.append(icon, text);
 
     document.body.appendChild(toast);
 
@@ -36,7 +38,7 @@ export class UI {
   // CONFIRM
   // =========================
   static confirm( options = {}) {
-    this.options = options;
+    const type = Object.hasOwn({ ok: true, error: true, warning: true, info: true }, options.type) ? options.type : "info";
     const yesText = options.yesText || "Oui";
     const noText = options.noText || "Non";
 
@@ -53,26 +55,32 @@ export class UI {
       overlay.className = "confirm-overlay";
 
       const box = document.createElement("div");
-      box.className = `confirm-box ${this.options.type}`;
-
-      var strNoText=`<button class="btn btn-no">${noText}</button>`;
-      if( this.options.type=="info") {
-        strNoText='';
+      box.classList.add("confirm-box", type);
+      const icon = document.createElement("i");
+      icon.classList.add("bi", icons[type]);
+      const message = document.createElement("div");
+      message.className = "message";
+      String(options.message ?? "").split(/<br\s*\/?>/i).forEach((part, index) => {
+        if (index > 0) message.appendChild(document.createElement("br"));
+        message.appendChild(document.createTextNode(part));
+      });
+      const buttonContainer = document.createElement("div");
+      buttonContainer.className = "btn-container";
+      const btnYes = document.createElement("button");
+      btnYes.className = "btn btn-yes";
+      btnYes.textContent = String(yesText);
+      buttonContainer.appendChild(btnYes);
+      let btnNo = null;
+      if (type !== "info") {
+        btnNo = document.createElement("button");
+        btnNo.className = "btn btn-no";
+        btnNo.textContent = String(noText);
+        buttonContainer.appendChild(btnNo);
       }
-      box.innerHTML = `
-        <i class="bi ${icons[this.options.type] || icons.info}"></i>
-        <div class="message">${this.options.message}</div>
-        <div class="btn-container">
-          <button class="btn btn-yes">${yesText}</button>
-          ${strNoText}
-        </div>
-      `;
+      box.append(icon, message, buttonContainer);
 
       overlay.appendChild(box);
       document.body.appendChild(overlay);
-
-      const btnYes = box.querySelector(".btn-yes");
-      const btnNo = box.querySelector(".btn-no");
 
       // Focus automatique sur Oui
       btnYes.focus();
@@ -81,12 +89,12 @@ export class UI {
         overlay.remove();
         resolve(true);
       });
-if( this.options.type!=="info") {
-      btnNo.addEventListener("click", () => {
-        overlay.remove();
-        resolve(false);
-      });
-}
+      if (btnNo) {
+        btnNo.addEventListener("click", () => {
+          overlay.remove();
+          resolve(false);
+        });
+      }
 
       // clic en dehors
       overlay.addEventListener("click", e => {
