@@ -14,7 +14,7 @@ Le harness de recette reproductible est ajouté sous `tests/browser/`. Son route
 
 - `origin/main`, vérifié par `git ls-remote` puis fetch explicite : `8fbef3b023994da5e202178417fbb325bc88e1c0`.
 - PR Office #33 : [https://github.com/lgimet/office/pull/33](https://github.com/lgimet/office/pull/33), base `main` toujours à ce SHA, état `OPEN` lors du préflight.
-- HEAD de PR au préflight : `0c8790ce3342f3b3599f5075abe5b330e7b18629` (rapport et correctifs de la phase précédente). La présente branche ajoute le harness et ce rapport; SHA final à relever après commit.
+- HEAD de PR au préflight : `0c8790ce3342f3b3599f5075abe5b330e7b18629` (rapport et correctifs de la phase précédente). Le harness et ce rapport ont été poussés dans le commit `f0d35d113ba62cd6e7a66e0da47da1024d81dd8e` sur la même branche/PR.
 - Worktree de développement : `/home/devsys/office-deploy/worktrees/office-spotcard-api-1-security`, branche `feature/office-twig-security-1`. Aucune release ou copie servie n’a été utilisée.
 - Aucun changement à `composer.json`, `composer.lock`, `package.json` ou lock npm.
 
