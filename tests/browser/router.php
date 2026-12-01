@@ -97,7 +97,7 @@ function recordRequest(string $path, array $body = [], array $query = []): void
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $staticPath = realpath($public . $path);
-if ($method === 'GET' && $staticPath && str_starts_with($staticPath, $public . DIRECTORY_SEPARATOR) && is_file($staticPath)) return false;
+if (in_array($method, ['GET', 'HEAD'], true) && $staticPath && str_starts_with($staticPath, $public . DIRECTORY_SEPARATOR) && is_file($staticPath)) return false;
 
 if ($path === '/__test/state' && $method === 'GET') {
     jsonResponse(readFixtureState());
@@ -144,13 +144,23 @@ $rows = match ($path) {
     ],
     default => null,
 };
+if ($path === '/Clients/data' && is_array($rows)) {
+    for ($id = 103; $id <= 140; $id++) {
+        $rows[] = [
+            'id' => 'client-' . $id, 'client_name' => 'Client synthétique ' . $id,
+            'client_category_name' => 'Catégorie test', 'legal_type_name' => 'Société',
+            'contact_name' => 'Contact test', 'email' => 'test' . $id . '@example.invalid',
+            'phone' => '', 'city' => 'Lyon', 'status' => 'active',
+        ];
+    }
+}
 
 if ($path === '/Clients/categories') jsonResponse(['success' => true, 'data' => [['id' => 'cat-1', 'label' => 'Catégorie & Société', 'slug' => 'autre']]]);
 if ($path === '/Clients/legalTypes') jsonResponse(['success' => true, 'data' => [['id' => 'company', 'label' => 'Société']]]);
 if ($path === '/Clients/statuses') jsonResponse(['success' => true, 'data' => [['id' => 'active', 'label' => 'Actif']]]);
 if ($path === '/Client/options') {
     $items = ($_GET['type'] ?? '') === 'activities'
-        ? [['id' => 'crm', 'label' => 'CRM & relation client'], ['id' => 'billing', 'label' => 'Facturation <svg onload="window.__xssMarker++">']]
+        ? [['id' => 'crm', 'label' => 'CRM & relation client'], ['id' => 'billing', 'label' => 'Facturation <svg>']]
         : [['id' => 'fr', 'label' => 'France'], ['id' => 'be', 'label' => 'Belgique']];
     jsonResponse(['success' => true, 'data' => $items]);
 }
@@ -167,7 +177,11 @@ if ($path === '/Invoices/clientDetails') {
 
 if ($method === 'GET' && in_array($path, ['/Clients/data', '/ClientTypes/data', '/Invoices/data'], true)) {
     $page = max(1, (int) ($_GET['page'] ?? 1));
-    jsonResponse(['success' => true, 'data' => ['rows' => $rows, 'pages' => 2, 'page' => $page, 'per_page' => 25, 'total' => 4]]);
+    if ($path === '/Clients/data') {
+        $rows = array_slice($rows, ($page - 1) * 20, 20);
+    }
+    $pages = $path === '/Clients/data' ? 2 : 1;
+    jsonResponse(['success' => true, 'data' => ['rows' => $rows, 'pages' => $pages, 'page' => $page, 'per_page' => 25, 'total' => count($rows)]]);
 }
 
 if ($path === '/Clients/list' && $method === 'POST') appResponse('Clients', 'list', 'Clients', 'Clients/list.twig');

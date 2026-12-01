@@ -31,6 +31,6 @@ node tests/browser/office-twig-security.mjs
 
 Le script échoue si les variables de garde sont absentes, écrit des résultats et captures uniquement dans le répertoire privé indiqué, ferme le serveur et Chromium à la fin, et n’accepte aucun URL cible. B01–B10 ne sont qualifiés qu’après un vrai lancement Chromium; un résultat de lint, un smoke test PHP ou les tests DOM simulés ne vaut pas une recette navigateur.
 
-## Limite observée lors de la préparation
+## Vérification de l’environnement
 
-Sur l’hôte Debian 11 utilisé pour la recette du 1 décembre 2026, Chrome for Testing a été téléchargé mais son lancement a échoué avant l’ouverture de page car `libnspr4.so`, `libnss3.so` et `libnssutil3.so` sont absentes. Aucune bibliothèque système n’a été installée ou modifiée. La recette doit être relancée dans une image de test compatible disposant déjà de ces bibliothèques.
+La qualification du 1 décembre 2026 utilise Playwright 1.58.2 et Chrome for Testing 145.0.7632.6. Dans l’environnement alors utilisé, `ldd` doit résoudre `libnspr4.so`, `libnss3.so` et `libnssutil3.so`; le lancement Chromium est vérifié avant les scénarios B01–B10. La recette ne tente jamais d’installer des paquets système. Le rapport `docs/reports/OFFICE-TWIG-SECURITY-1-BROWSER.md` décrit les résultats obtenus, la politique réseau et les limites de l’authentification simulée.
