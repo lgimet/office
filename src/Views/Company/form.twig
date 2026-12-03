@@ -1,6 +1,27 @@
 <form id="company-form" class="company-form" novalidate>
-    <fieldset class="form-group">
+    {% if api_mode %}
+        <input type="hidden" name="issuer_revision" value="{{ issuer_revision }}">
+        <p class="company-form__notice">L’identité utilisée pour les nouvelles factures API est lue depuis Office-Api. Les valeurs locales historiques sont conservées sans être recopiées automatiquement.</p>
+        {% if not issuer_can_update %}<p class="company-form__notice">L’émetteur API est en lecture seule pour ce compte ou partagé entre plusieurs tenants. Vous pouvez consulter ses valeurs et enregistrer les autres paramètres.</p>{% endif %}
+        <details class="company-form__comparison">
+            <summary>Comparer avec la copie locale historique</summary>
+            <p>Cette copie n’alimente pas les factures API et ne sera pas synchronisée. Comparez les valeurs puis corrigez explicitement les champs API ci-dessous si nécessaire.</p>
+            {% set issuer_comparison_fields = {
+                'legal_name': 'Raison sociale', 'trading_name': 'Nom commercial', 'legal_form': 'Forme juridique', 'share_capital': 'Capital social',
+                'address_line1': 'Adresse', 'address_line2': 'Complément d’adresse', 'postal_code': 'Code postal', 'city': 'Ville', 'country': 'Pays',
+                'email': 'E-mail', 'phone': 'Téléphone', 'website': 'Site internet', 'siren': 'SIREN', 'siret': 'SIRET', 'vat_number': 'TVA',
+                'ape_code': 'Code APE / NAF', 'rcs_city': 'Ville RCS', 'bank_name': 'Banque', 'iban': 'IBAN', 'bic': 'BIC', 'invoice_footer': 'Pied de facture'
+            } %}
+            <table><thead><tr><th>Champ</th><th>Copie locale</th><th>Émetteur API</th></tr></thead><tbody>
+                {% for field, label in issuer_comparison_fields %}
+                    <tr><th>{{ label }}</th><td>{{ company_local_legacy[field] ?? '—' }}</td><td>{{ company[field] ?? '—' }}</td></tr>
+                {% endfor %}
+            </tbody></table>
+        </details>
+    {% endif %}
+    <fieldset class="form-group" {% if api_mode and not issuer_can_update %}disabled{% endif %}>
         <legend>Identité de la société</legend>
+        {% if api_mode %}<p>Identité d’émission enregistrée dans Office-Api.</p>{% endif %}
 
         <div class="form-field">
             <input id="company-legal-name" name="legal_name" required placeholder="" value="{{ company.legal_name ?? '' }}">
@@ -23,7 +44,7 @@
         </div>
     </fieldset>
 
-    <fieldset class="form-group">
+    <fieldset class="form-group" {% if api_mode and not issuer_can_update %}disabled{% endif %}>
         <legend>Coordonnées</legend>
 
         <div class="form-field company-form__wide">
@@ -67,7 +88,7 @@
         </div>
     </fieldset>
 
-    <fieldset class="form-group">
+    <fieldset class="form-group" {% if api_mode and not issuer_can_update %}disabled{% endif %}>
         <legend>Informations légales et fiscales</legend>
 
         <div class="form-field">
@@ -76,7 +97,7 @@
         </div>
 
         <div class="form-field">
-            <input id="company-siren" name="siren" placeholder="" value="{{ company.siren ?? '' }}">
+            <input id="company-siren" name="siren" placeholder="" value="{{ company.siren ?? '' }}" {% if api_mode %}readonly aria-readonly="true"{% endif %}>
             <label for="company-siren">SIREN</label>
         </div>
 
@@ -96,7 +117,7 @@
         </div>
     </fieldset>
 
-    <fieldset class="form-group">
+    <fieldset class="form-group" {% if api_mode and not issuer_can_update %}disabled{% endif %}>
         <legend>Coordonnées bancaires</legend>
 
         <div class="form-field">
@@ -117,6 +138,7 @@
 
     <fieldset class="form-group">
         <legend>Valeurs par défaut de facturation</legend>
+        {% if api_mode %}<p>Ces valeurs restent des paramètres locaux d’Office ; elles ne modifient pas l’émetteur API.</p>{% endif %}
 
         <div class="form-field">
             <input id="company-currency" name="default_currency" maxlength="3" placeholder="" value="{{ company.default_currency ?? 'EUR' }}">
@@ -144,8 +166,12 @@
             <label for="company-payment-method">Mode de paiement attendu</label>
         </div>
 
+    </fieldset>
+
+    <fieldset class="form-group" {% if api_mode and not issuer_can_update %}disabled{% endif %}>
+        <legend>Pied de facture</legend>
         <div class="form-field company-form__wide">
-            <textarea id="company-invoice-footer" name="invoice_footer" placeholder="">{{ company.invoice_footer ?? '' }}</textarea>
+            <textarea id="company-invoice-footer" name="invoice_footer" maxlength="5000" placeholder="">{{ company.invoice_footer ?? '' }}</textarea>
             <label for="company-invoice-footer">Mention de bas de facture</label>
         </div>
     </fieldset>

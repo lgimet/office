@@ -5,7 +5,7 @@ namespace App\Services;
 use Devsys\Shared\Api\Devsys\Invoices\InvoicesApi;
 
 /** Routes only the three coded issuer notes through the authenticated invoice API. */
-final class CompanyInvoiceNotesService
+final class CompanyInvoiceNotesService implements CompanyInvoiceNotesGatewayInterface
 {
     private const FIELDS = ['PMD' => 'invoice_note_pmd', 'PMT' => 'invoice_note_pmt', 'AAB' => 'invoice_note_aab'];
 
@@ -18,13 +18,19 @@ final class CompanyInvoiceNotesService
 
     public function replace(array $input): array
     {
+        return self::mapToOffice($this->invoices->updateIssuerInvoiceNotes($this->validate($input)));
+    }
+
+    /** @return array{PMD: string, PMT: string, AAB: string} */
+    public function validate(array $input): array
+    {
         $notes = [];
         foreach (self::FIELDS as $code => $field) {
             $value = $input[$field] ?? '';
             if (!is_string($value)) throw new \InvalidArgumentException('Les mentions de facture doivent être du texte.');
             $notes[$code] = trim($value);
         }
-        return self::mapToOffice($this->invoices->updateIssuerInvoiceNotes($notes));
+        return $notes;
     }
 
     public static function mapToOffice(array $notes): array

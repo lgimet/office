@@ -56,4 +56,37 @@ final class CompanySettingsServiceTest extends TestCase
             'legal_name' => 'DevSys', 'invoice_template_version' => '../../foo',
         ]);
     }
+
+    public function testApiModeSaveKeepsLegacyIdentityUntouchedAndSavesLocalDefaults(): void
+    {
+        $repository = $this->createMock(CompanySettingsRepository::class);
+        $repository->method('find')->willReturn([
+            'legal_name' => 'Société locale historique', 'siren' => '111111111', 'legal_form' => 'Ancienne forme',
+            'invoice_footer' => 'Pied local', 'invoice_template_version' => 'v2',
+        ]);
+        $repository->expects(self::once())->method('save')->with(self::callback(static function (array $settings): bool {
+            return $settings['legal_name'] === 'Société locale historique'
+                && $settings['siren'] === '111111111'
+                && $settings['legal_form'] === 'Ancienne forme'
+                && $settings['invoice_footer'] === 'Pied local'
+                && $settings['default_currency'] === 'USD'
+                && $settings['invoice_template_version'] === 'v2';
+        }));
+
+        $service = new CompanySettingsService($repository);
+        $input = [
+            'legal_name' => 'Valeur de l’émetteur API', 'siren' => '999999999', 'legal_form' => 'SASU', 'invoice_footer' => 'Pied API',
+            'default_currency' => 'usd', 'default_tax_rate' => '5.5', 'invoice_number_prefix' => 'L',
+        ];
+        $service->validateApiMode($input);
+        $service->saveApiMode($input);
+    }
+
+    public function testApiModeCanSaveLocalDefaultsBeforeLegacyIdentityIsConfigured(): void
+    {
+        $repository = $this->createMock(CompanySettingsRepository::class);
+        $repository->method('find')->willReturn(null);
+        $repository->expects(self::once())->method('save')->with(self::callback(static fn (array $settings): bool => $settings['legal_name'] === '' && $settings['default_currency'] === 'EUR'));
+        (new CompanySettingsService($repository))->saveApiMode(['default_currency' => 'EUR', 'default_tax_rate' => '20', 'invoice_number_prefix' => 'F']);
+    }
 }

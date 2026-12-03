@@ -6,6 +6,12 @@ use App\Repositories\CompanySettingsRepository;
 
 class CompanySettingsService
 {
+    private const LOCAL_ISSUER_FIELDS = [
+        'legal_name', 'trading_name', 'legal_form', 'share_capital', 'address_line1', 'address_line2',
+        'postal_code', 'city', 'country', 'email', 'phone', 'website', 'siret', 'siren', 'vat_number',
+        'ape_code', 'rcs_city', 'bank_name', 'iban', 'bic', 'invoice_footer',
+    ];
+
     public function __construct(private CompanySettingsRepository $settings)
     {
     }
@@ -29,6 +35,22 @@ class CompanySettingsService
     public function validate(array $input): void
     {
         $this->normalize($input);
+    }
+
+    /** Validate API-mode local defaults without treating local legal copies as the invoice source. */
+    public function validateApiMode(array $input): void
+    {
+        $current = $this->settings->find() ?? $this->defaults();
+        $this->normalize($this->preserveLocalIssuer($input, $current), true);
+    }
+
+    /** Save only the local form's default settings while retaining its untouched historical identity copy. */
+    public function saveApiMode(array $input): void
+    {
+        $current = $this->settings->find() ?? $this->defaults();
+        $settings = $this->normalize($this->preserveLocalIssuer($input, $current), true);
+        $settings['invoice_template_version'] = $current['invoice_template_version'] ?? null;
+        $this->settings->save($settings);
     }
 
     public function validateIssuerForInvoice(?array $company): void
@@ -79,11 +101,17 @@ class CompanySettingsService
         return $snapshot;
     }
 
-    private function normalize(array $input): array
+    private function preserveLocalIssuer(array $input, array $current): array
+    {
+        foreach (self::LOCAL_ISSUER_FIELDS as $field) $input[$field] = $current[$field] ?? null;
+        return $input;
+    }
+
+    private function normalize(array $input, bool $allowIncompleteLegalName = false): array
     {
         $legalName = trim((string) ($input['legal_name'] ?? ''));
 
-        if ($legalName === '') {
+        if ($legalName === '' && !$allowIncompleteLegalName) {
             throw new \InvalidArgumentException('La raison sociale est obligatoire.');
         }
 

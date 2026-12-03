@@ -30,4 +30,9 @@ return static function (\App\Core\Container $container): void {
     $container->autowire(\App\Services\DevsysInvoiceDraftService::class);
     $container->set(\App\Services\InvoiceDraftApiInterface::class, static fn ($c): \App\Services\InvoiceDraftApiInterface => new \App\Services\SharedInvoiceDraftApi($c->get(InvoicesApi::class)));
     $container->autowire(InvoiceTemplateResolver::class);
+    $container->autowire(\App\Services\SharedCompanyInvoiceIssuerGateway::class);
+    $container->set(\App\Services\CompanyInvoiceIssuerGatewayInterface::class, static fn ($c): \App\Services\CompanyInvoiceIssuerGatewayInterface => $c->get(\App\Services\SharedCompanyInvoiceIssuerGateway::class));
+    $container->autowire(\App\Services\CompanyInvoiceIssuerService::class);
+    $container->autowire(\App\Services\CompanyInvoiceNotesService::class);
+    $container->set(\App\Services\CompanyInvoiceNotesGatewayInterface::class, static fn ($c): \App\Services\CompanyInvoiceNotesGatewayInterface => $c->get(\App\Services\CompanyInvoiceNotesService::class));
 };
