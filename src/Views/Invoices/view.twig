@@ -48,6 +48,7 @@
             {% if invoice.client_country %}<span>{{ invoice.client_country }}</span>{% endif %}
             {% if invoice.client_phone %}<span>Tél. {{ invoice.client_phone }}</span>{% endif %}
             {% if invoice.client_email %}<a href="mailto:{{ invoice.client_email }}">{{ invoice.client_email }}</a>{% endif %}
+            {% if invoice.client_siren %}<small>SIREN {{ invoice.client_siren }}</small>{% endif %}
             {% if invoice.client_siret %}<small>SIRET {{ invoice.client_siret }}</small>{% endif %}
             {% if invoice.client_vat_number %}<small>TVA {{ invoice.client_vat_number }}</small>{% endif %}
         </div>

@@ -24,6 +24,31 @@ final class InvoiceFacturXErrorFormatter
         );
     }
 
+    public function legalIdentityIncomplete(DevsysApiValidationException $exception): string
+    {
+        $labels = [
+            'issuer_legal_form' => 'forme juridique de l’émetteur',
+            'issuer_share_capital' => 'capital social de l’émetteur',
+            'issuer_legal_form_supported' => 'forme juridique de l’émetteur',
+            'client_siren' => 'SIREN de l’acheteur',
+            'client_siret' => 'SIRET de l’acheteur',
+            'client_siret_siren_consistency' => 'cohérence SIREN/SIRET de l’acheteur',
+        ];
+        $fields = $exception->getErrors()['missing_fields'] ?? null;
+        if ($exception->getErrorCode() !== 'INVOICE_LEGAL_IDENTITY_INCOMPLETE'
+            || !is_array($fields) || !array_is_list($fields) || $fields === [] || count($fields) > count($labels)) {
+            return 'Le brouillon ne peut pas être émis car son identité légale est incomplète. Aucun numéro n’a été attribué.';
+        }
+        $missing = [];
+        foreach ($fields as $field) {
+            if (!is_string($field) || !isset($labels[$field])) {
+                return 'Le brouillon ne peut pas être émis car son identité légale est incomplète. Aucun numéro n’a été attribué.';
+            }
+            $missing[$labels[$field]] = true;
+        }
+        return 'Le brouillon ne peut pas être émis : '.implode(', ', array_keys($missing)).'. Corrigez la fiche concernée avant de réessayer ; aucun numéro n’a été attribué.';
+    }
+
     private function format(DevsysApiValidationException $exception, string $expectedCode, string $generic, string $prefix, string $suffix = ' Elle reste inchangée.'): string
     {
         if ($exception->getErrorCode() !== $expectedCode) {

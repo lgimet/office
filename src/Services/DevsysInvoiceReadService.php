@@ -103,6 +103,7 @@ final class DevsysInvoiceReadService
             'client_country' => $client->get('country'),
             'client_phone' => $client->get('phone'),
             'client_email' => $client->get('email'),
+            'client_siren' => $client->get('siren'),
             'client_siret' => $client->get('siret'),
             'client_vat_number' => $client->get('vat_number'),
             'issuer_legal_name' => $issuer?->get('legal_name'),
