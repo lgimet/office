@@ -55,6 +55,9 @@
         <dl class="invoice-view__meta-grid">
             <div><dt>Numéro</dt><dd>{{ invoice.invoice_number }}</dd></div>
             <div><dt>Date de facture</dt><dd>{{ invoice.issue_date|date('d/m/Y') }}</dd></div>
+            {% if invoice.operation_nature %}<div><dt>Nature de l’opération</dt><dd>{{ {'goods': 'Vente de biens', 'services': 'Prestation de services', 'mixed': 'Opération mixte'}[invoice.operation_nature]|default(invoice.operation_nature) }}</dd></div>{% endif %}
+            {% if invoice.effective_date %}<div><dt>Date effective</dt><dd>{{ invoice.effective_date|date('d/m/Y') }}</dd></div>{% endif %}
+            {% if invoice.billing_period_start and invoice.billing_period_end %}<div><dt>Période facturée</dt><dd>Du {{ invoice.billing_period_start|date('d/m/Y') }} au {{ invoice.billing_period_end|date('d/m/Y') }}</dd></div>{% endif %}
             <div><dt>Date d’échéance</dt><dd>{{ invoice.due_date ? invoice.due_date|date('d/m/Y') : '—' }}</dd></div>
             <div><dt>Délai de paiement</dt><dd>{{ invoice.payment_terms ?: '—' }}</dd></div>
             <div><dt>Mode de paiement</dt><dd>{{ invoice.payment_method ?: '—' }}</dd></div>

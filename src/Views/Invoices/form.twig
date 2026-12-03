@@ -143,6 +143,33 @@
                         <label for="invoice-issue-date">Date de facture</label>
                     </div>
 
+                    {% if api_mode %}
+                    <div class="form-field invoice-details-field">
+                        <select id="invoice-operation-nature" name="operation_nature">
+                            <option value="">Choisir une nature d’opération</option>
+                            <option value="goods" {% if invoice.operation_nature == 'goods' %}selected{% endif %}>Vente de biens</option>
+                            <option value="services" {% if invoice.operation_nature == 'services' %}selected{% endif %}>Prestation de services</option>
+                            <option value="mixed" {% if invoice.operation_nature == 'mixed' %}selected{% endif %}>Biens et services non accessoires (mixte)</option>
+                        </select>
+                        <label for="invoice-operation-nature">Nature de l’opération</label>
+                    </div>
+                    <div class="form-field invoice-details-field">
+                        <input id="invoice-effective-date" type="date" name="effective_date" value="{{ invoice.effective_date|default('') }}">
+                        <label for="invoice-effective-date">Date effective de livraison ou prestation</label>
+                    </div>
+                    <fieldset class="invoice-period-field">
+                        <legend>Période facturée (facultative)</legend>
+                        <div class="form-field invoice-details-field">
+                            <input id="invoice-period-start" type="date" name="billing_period_start" value="{{ invoice.billing_period_start|default('') }}">
+                            <label for="invoice-period-start">Du</label>
+                        </div>
+                        <div class="form-field invoice-details-field">
+                            <input id="invoice-period-end" type="date" name="billing_period_end" value="{{ invoice.billing_period_end|default('') }}">
+                            <label for="invoice-period-end">Au</label>
+                        </div>
+                    </fieldset>
+                    {% endif %}
+
                     <div class="form-field invoice-details-field">
                         <input
                             id="invoice-due-date"

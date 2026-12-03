@@ -327,7 +327,11 @@ final class DevsysInvoiceDraftService
         if (!property_exists(CreateInvoiceDraftRequest::class, 'businessReference')) {
             throw new \LogicException('Le SDK shared installé ne peut pas transmettre la référence métier à la création. Mettez-le à jour avant d’activer les brouillons API.');
         }
-        if (!property_exists(CreateInvoiceDraftRequest::class, 'documentProfile')) {
+        if (!property_exists(CreateInvoiceDraftRequest::class, 'documentProfile')
+            || !property_exists(CreateInvoiceDraftRequest::class, 'operationNature')
+            || !property_exists(CreateInvoiceDraftRequest::class, 'effectiveDate')
+            || !property_exists(CreateInvoiceDraftRequest::class, 'billingPeriodStart')
+            || !property_exists(CreateInvoiceDraftRequest::class, 'billingPeriodEnd')) {
             throw new \LogicException('Le SDK shared installé ne prend pas en charge le profil documentaire Factur-X.');
         }
     }
@@ -338,7 +342,11 @@ final class DevsysInvoiceDraftService
         if (!property_exists(InvoiceDetails::class, 'businessReference')
             || !property_exists(UpdateInvoiceDraftRequest::class, 'businessReference')
             || !method_exists(UpdateInvoiceDraftRequest::class, 'clearingBusinessReference')
-            || !property_exists(UpdateInvoiceDraftRequest::class, 'documentProfile')) {
+            || !property_exists(UpdateInvoiceDraftRequest::class, 'documentProfile')
+            || !property_exists(UpdateInvoiceDraftRequest::class, 'operationNature')
+            || !property_exists(UpdateInvoiceDraftRequest::class, 'effectiveDate')
+            || !property_exists(UpdateInvoiceDraftRequest::class, 'billingPeriodStart')
+            || !property_exists(UpdateInvoiceDraftRequest::class, 'billingPeriodEnd')) {
             throw new \LogicException('Le SDK shared installé ne prend pas en charge la référence métier sans risque d’effacement implicite. Mettez-le à jour avant d’activer la modification des brouillons API.');
         }
     }
@@ -373,6 +381,10 @@ final class DevsysInvoiceDraftService
             'public_note' => $details->metadata['public_note'] ?? null,
             'business_reference' => $details->businessReference,
             'document_profile' => $details->metadata['document_profile'] ?? null,
+            'operation_nature' => property_exists($details, 'operationNature') ? $details->operationNature : null,
+            'effective_date' => property_exists($details, 'effectiveDate') ? $details->effectiveDate : null,
+            'billing_period_start' => property_exists($details, 'billingPeriodStart') ? $details->billingPeriodStart : null,
+            'billing_period_end' => property_exists($details, 'billingPeriodEnd') ? $details->billingPeriodEnd : null,
             'internal_note' => '',
         ];
         $lines = array_map(static function (object $line): array {
@@ -481,6 +493,10 @@ final class DevsysInvoiceDraftService
             'payment_method' => $this->nullable($input['payment_method'] ?? null),
             'public_note' => $this->nullable($input['public_note'] ?? null),
             'document_profile' => $this->documentProfile($input['document_profile'] ?? null),
+            'operation_nature' => $this->operationNature($input['operation_nature'] ?? null),
+            'effective_date' => $this->nullable($input['effective_date'] ?? null),
+            'billing_period_start' => $this->nullable($input['billing_period_start'] ?? null),
+            'billing_period_end' => $this->nullable($input['billing_period_end'] ?? null),
         ];
     }
 
@@ -489,6 +505,7 @@ final class DevsysInvoiceDraftService
         return new CreateInvoiceDraftRequest(
             $payload['source_event_id'], $payload['client_uuid'], $payload['issue_date'], $this->lineDtos($payload['lines']),
             $payload['due_date'], $payload['payment_terms_code'], $payload['payment_terms'], $payload['payment_method'], $payload['public_note'], 'devsys', $payload['business_reference'], $payload['document_profile'],
+            $payload['operation_nature'], $payload['effective_date'], $payload['billing_period_start'], $payload['billing_period_end'], true,
         );
     }
 
@@ -499,7 +516,17 @@ final class DevsysInvoiceDraftService
             $payload['due_date'], $payload['payment_terms_code'], $payload['payment_terms'], $payload['payment_method'], $payload['public_note'], 'devsys',
             $payload['business_reference'] ?? null, array_key_exists('business_reference', $payload),
             $payload['document_profile'], true,
+            $payload['operation_nature'], $payload['effective_date'], $payload['billing_period_start'], $payload['billing_period_end'], true,
         );
+    }
+
+    private function operationNature(mixed $value): ?string
+    {
+        $nature = $this->nullable($value);
+        if ($nature !== null && !in_array($nature, ['goods', 'services', 'mixed'], true)) {
+            throw new \InvalidArgumentException('Sélectionnez une nature d’opération valide.');
+        }
+        return $nature;
     }
 
     private function documentProfile(mixed $value): ?string

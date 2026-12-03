@@ -12,12 +12,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/lgimet/shared.git",
-                "reference": "cf9f11aada43709a8bcc9d1246ef01160a2a68b6"
+                "reference": "1d779b8cb2d4aeef3f16f3b77d53925e7d877ab2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/lgimet/shared/zipball/cf9f11aada43709a8bcc9d1246ef01160a2a68b6",
-                "reference": "cf9f11aada43709a8bcc9d1246ef01160a2a68b6",
+                "url": "https://api.github.com/repos/lgimet/shared/zipball/1d779b8cb2d4aeef3f16f3b77d53925e7d877ab2",
+                "reference": "1d779b8cb2d4aeef3f16f3b77d53925e7d877ab2",
                 "shasum": ""
             },
             "require": {
@@ -48,7 +48,7 @@
                 "proprietary"
             ],
             "description": "Shared PHP client library for the Devsys API.",
-            "time": "2026-12-03T15:47:09+00:00"
+            "time": "2026-12-03T20:04:02+00:00"
         },
         {
             "name": "firebase/php-jwt",
