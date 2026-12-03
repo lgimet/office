@@ -663,46 +663,40 @@ export default class Invoices extends Core {
         });
     }
 
-    view(id, { refresh = false } = {}) {
+    view(id, { refresh = false, windowId = null, onRefreshFailure = null } = {}) {
         this.actions = [];
-        this.callAction("view", { id }, {
+        const invoiceId = Number(id);
+        const targetWindowId = windowId || this.buildWindowId("Invoices", null, "view", invoiceId);
+        this.callAction("view", { id: invoiceId }, {
             refresh,
+            windowId: refresh ? targetWindowId : null,
             callback: (json) => {
-                if (!json.success) return;
-                const button = document.querySelector(`[data-facturx-generate="${Number(id)}"]`);
-                if (button) button.addEventListener("click", async () => {
-                    if (button.disabled) return;
-                    const confirmed = await UI.confirm({
-                        type: "info",
-                        message: "Générer et archiver le Factur-X de cette facture émise ? Le document sera ensuite conservé à l’identique.",
-                        yesText: "Générer",
-                        noText: "Annuler",
-                    });
-                    if (!confirmed) return;
-                    button.disabled = true;
-                    this.callAction("facturxGenerate", { id: Number(id) }, {
-                        callback: (result) => {
-                            if (result.success) this.view(Number(id));
-                            else button.disabled = false;
-                        },
-                        onError: () => {
-                            button.disabled = false;
-                            UI.toast("Le service Factur-X est temporairement indisponible.", "error");
-                        },
-                    });
-                }, { once: true });
-                const pdfButton = document.querySelector(`[data-invoice-pdf-generate="${Number(id)}"]`);
-                if (pdfButton) pdfButton.addEventListener("click", async () => {
-                    if (pdfButton.disabled) return;
-                    const confirmed = await UI.confirm({ type: "info", message: "Générer et archiver le PDF de cette facture émise ? Le document sera conservé à l’identique.", yesText: "Générer", noText: "Annuler" });
-                    if (!confirmed) return;
-                    pdfButton.disabled = true;
-                    this.callAction("pdfGenerate", { id: Number(id) }, {
-                        callback: (result) => { if (result.success) this.view(Number(id)); else pdfButton.disabled = false; },
-                        onError: () => { pdfButton.disabled = false; UI.toast("Le PDF n’a pas pu être généré. La facture reste inchangée.", "error"); },
-                    });
-                }, { once: true });
-                const paymentForm = document.querySelector(`[data-invoice-payment-form="${Number(id)}"]`);
+                if (!json.success) {
+                    if (refresh) onRefreshFailure?.();
+                    return;
+                }
+
+                const windowRecord = this.resolveWindowRecord(targetWindowId);
+                if (!windowRecord) return;
+                const facturxButton = windowRecord.body.querySelector(`[data-facturx-generate="${invoiceId}"]`);
+                if (facturxButton) this.bindDocumentGenerateButton(facturxButton, {
+                    id: invoiceId,
+                    action: "facturxGenerate",
+                    windowId: targetWindowId,
+                    confirmation: "Générer et archiver le Factur-X de cette facture émise ? Le document sera ensuite conservé à l’identique.",
+                    failure: "Le service Factur-X est temporairement indisponible.",
+                });
+
+                const pdfButton = windowRecord.body.querySelector(`[data-invoice-pdf-generate="${invoiceId}"]`);
+                if (pdfButton) this.bindDocumentGenerateButton(pdfButton, {
+                    id: invoiceId,
+                    action: "pdfGenerate",
+                    windowId: targetWindowId,
+                    confirmation: "Générer et archiver le PDF de cette facture émise ? Le document sera conservé à l’identique.",
+                    failure: "Le PDF n’a pas pu être généré. La facture reste inchangée.",
+                });
+
+                const paymentForm = windowRecord.body.querySelector(`[data-invoice-payment-form="${invoiceId}"]`);
                 if (paymentForm) paymentForm.addEventListener("submit", (event) => {
                     event.preventDefault();
                     const submit = paymentForm.querySelector('button[type="submit"]');
@@ -713,7 +707,7 @@ export default class Invoices extends Core {
                         callback: (result) => {
                             if (result.success) {
                                 UI.toast(result.toast || "Le règlement a été enregistré.", "ok");
-                                this.view(Number(id), { refresh: true });
+                                this.view(invoiceId, { refresh: true, windowId: targetWindowId });
                                 return;
                             }
                             submit.disabled = false;
@@ -726,7 +720,121 @@ export default class Invoices extends Core {
                     });
                 });
             },
+            onError: () => {
+                if (refresh) onRefreshFailure?.();
+            },
         });
+    }
+
+    bindDocumentGenerateButton(button, { id, action, windowId, confirmation, failure }) {
+        if (button.__invoiceDocumentClick) {
+            button.removeEventListener("click", button.__invoiceDocumentClick);
+        }
+        const originalLabel = button.textContent;
+        const originalWidth = button.style.width;
+        let pending = false;
+        let generated = false;
+
+        const setBusy = (label) => {
+            if (!button.style.width) button.style.width = `${button.getBoundingClientRect().width}px`;
+            button.disabled = true;
+            button.setAttribute("aria-busy", "true");
+            const spinner = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            spinner.setAttribute("viewBox", "0 0 16 16");
+            spinner.setAttribute("width", "14");
+            spinner.setAttribute("height", "14");
+            spinner.setAttribute("aria-hidden", "true");
+            spinner.style.flex = "0 0 14px";
+            spinner.style.marginRight = "6px";
+            const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute("cx", "8");
+            circle.setAttribute("cy", "8");
+            circle.setAttribute("r", "6");
+            circle.setAttribute("fill", "none");
+            circle.setAttribute("stroke", "currentColor");
+            circle.setAttribute("stroke-width", "2");
+            circle.setAttribute("stroke-dasharray", "26 12");
+            const rotate = document.createElementNS("http://www.w3.org/2000/svg", "animateTransform");
+            rotate.setAttribute("attributeName", "transform");
+            rotate.setAttribute("type", "rotate");
+            rotate.setAttribute("from", "0 8 8");
+            rotate.setAttribute("to", "360 8 8");
+            rotate.setAttribute("dur", "0.8s");
+            rotate.setAttribute("repeatCount", "indefinite");
+            circle.appendChild(rotate);
+            spinner.appendChild(circle);
+            const text = document.createElement("span");
+            text.textContent = label;
+            button.replaceChildren(spinner, text);
+        };
+        const setReady = (label) => {
+            pending = false;
+            button.disabled = false;
+            button.removeAttribute("aria-busy");
+            button.style.width = originalWidth;
+            button.textContent = label;
+        };
+        const refreshAfterGeneration = () => {
+            setBusy("Actualisation…");
+            this.view(id, {
+                refresh: true,
+                windowId,
+                onRefreshFailure: () => {
+                    generated = true;
+                    setReady("Actualiser la fiche");
+                    UI.toast("Le document a bien été généré, mais la fiche n’a pas pu être actualisée. Cliquez sur « Actualiser la fiche » pour relire son statut, sans relancer la génération.", "warning");
+                },
+            });
+        };
+        const onClick = async () => {
+            if (pending) return;
+            pending = true;
+            button.disabled = true;
+
+            if (generated) {
+                setBusy("Actualisation…");
+                this.view(id, {
+                    refresh: true,
+                    windowId,
+                    onRefreshFailure: () => {
+                        setReady("Actualiser la fiche");
+                        UI.toast("La fiche n’a pas pu être actualisée. Réessayez « Actualiser la fiche ».", "warning");
+                    },
+                });
+                return;
+            }
+
+            let confirmed = false;
+            try {
+                confirmed = await UI.confirm({ type: "info", message: confirmation, yesText: "Générer", noText: "Annuler" });
+            } catch (_) {
+                setReady(originalLabel);
+                return;
+            }
+            if (!confirmed) {
+                setReady(originalLabel);
+                return;
+            }
+
+            setBusy("Génération…");
+            this.callAction(action, { id }, {
+                callback: (result) => {
+                    if (result.success) {
+                        generated = true;
+                        refreshAfterGeneration();
+                        return;
+                    }
+                    setReady(originalLabel);
+                    UI.toast(result.error?.message || failure, "error");
+                },
+                onError: () => {
+                    setReady(originalLabel);
+                    UI.toast(failure, "error");
+                },
+            });
+        };
+        button.__invoiceDocumentClick = onClick;
+        button.addEventListener("click", onClick);
     }
 
     async confirmDelete(id, windowRecord = null) {
