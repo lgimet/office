@@ -161,7 +161,7 @@
                             <div class="invoice-payment-list__row" role="listitem">
                                 <span>{{ payment['effective_date']|date('d/m/Y') }}</span>
                                 <strong>{{ payment['amount']|number_format(2, ',', ' ') }} {{ payment['currency'] }}</strong>
-                                <span>Virement bancaire</span>
+                                <span>{{ {'bank_transfer': 'Virement bancaire', 'card': 'Carte bancaire', 'sepa_debit': 'Prélèvement SEPA'}[payment['payment_method']] ?? payment['payment_method'] }}</span>
                                 <span>{{ payment['origin'] == 'office' ? 'Saisi dans Office' : 'Importé de ' ~ payment['origin']|title }}</span>
                                 {% if payment['external_reference'] %}<span class="invoice-payment-list__reference">Réf. {{ payment['external_reference'] }}</span>{% endif %}
                             </div>

@@ -203,6 +203,18 @@ final class DevsysInvoiceReadServiceTest extends TestCase
         self::assertStringContainsString('Enregistrer le règlement', $html);
         self::assertStringContainsString('SYNTHETIC-REF', $html);
 
+        $confirmedMethods = new InvoicePaymentJournal(84, '650.00', '3.00', '647.00', 'partially_paid', false, [
+            ['id' => 4, 'amount' => '1.00', 'currency' => 'EUR', 'payment_method' => 'card', 'effective_date' => '2026-11-29', 'external_reference' => 'pi_testCard', 'origin' => 'spotcard', 'created_at' => '2026-11-29 12:00:00'],
+            ['id' => 5, 'amount' => '2.00', 'currency' => 'EUR', 'payment_method' => 'sepa_debit', 'effective_date' => '2026-11-29', 'external_reference' => 'pi_testSepa', 'origin' => 'spotcard', 'created_at' => '2026-11-29 12:01:00'],
+        ], 1, 50, 2, false);
+        $methodsHtml = $twig->render('Invoices/view.twig', [
+            'api_mode' => true, 'invoice' => ['id' => 84, 'status' => 'issued', 'invoice_number' => '2026-0008', 'client_name' => 'Client synthétique', 'currency' => 'EUR', 'total_incl_tax' => '650.00'],
+            'lines' => [], 'payment_journal' => $confirmedMethods, 'payment_journal_unavailable' => false,
+        ]);
+        self::assertStringContainsString('Carte bancaire', $methodsHtml);
+        self::assertStringContainsString('Prélèvement SEPA', $methodsHtml);
+        self::assertStringNotContainsString('Virement bancaire', $methodsHtml);
+
         $readOnly = new InvoicePaymentJournal(84, '650.00', '250.00', '400.00', 'partially_paid', false, $journal->payments, 1, 50, 1, false);
         $html = $twig->render('Invoices/view.twig', [
             'api_mode' => true, 'invoice' => ['id' => 84, 'status' => 'issued', 'invoice_number' => '2026-0008', 'client_name' => 'Client synthétique', 'currency' => 'EUR', 'total_incl_tax' => '650.00'],
