@@ -272,7 +272,9 @@ class Invoices extends BaseController
         if (($_ENV['OFFICE_INVOICE_READ_API_ENABLED'] ?? 'false') !== 'true') return (new Response())->setError(404, 'Le suivi des règlements API est indisponible.');
         try {
             $data = $this->payload($input);
-            $this->draftWrites->assertNoTenantSelectors($data);
+            $securityData = $data;
+            unset($securityData['idempotency_key']);
+            $this->draftWrites->assertNoTenantSelectors($securityData);
             if (array_diff(array_keys($data), ['id', 'amount', 'effective_date', 'payment_method', 'external_reference', 'idempotency_key']) !== []) {
                 return (new Response())->setError(422, 'Le formulaire de règlement contient des champs non pris en charge.');
             }
