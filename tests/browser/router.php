@@ -140,6 +140,7 @@ $rows = match ($path) {
     '/Invoices/data' => [
         ['id' => 101, 'reference' => 'FAC-TEST', 'client_name' => $hostile, 'issue_date' => '2026-12-01', 'due_date' => '2026-12-16', 'subtotal_excl_tax' => '50.00', 'tax_total' => '10.00', 'total_incl_tax' => '60.00', 'status' => 'issued', 'api_mode' => true, 'can_edit' => false, 'can_delete' => false],
         ['id' => 102, 'reference' => 'JOURNAL-INACCESSIBLE', 'client_name' => 'Journal indisponible', 'issue_date' => '2026-12-01', 'due_date' => '', 'subtotal_excl_tax' => '50.00', 'tax_total' => '10.00', 'total_incl_tax' => '60.00', 'status' => 'issued', 'api_mode' => true, 'can_edit' => false, 'can_delete' => false],
+        ['id' => 103, 'reference' => 'COLLECTION-CONFLICT', 'client_name' => 'Collecte SpotCard synthétique', 'issue_date' => '2026-12-01', 'due_date' => '2026-12-16', 'subtotal_excl_tax' => '50.00', 'tax_total' => '10.00', 'total_incl_tax' => '60.00', 'status' => 'issued', 'api_mode' => true, 'can_edit' => false, 'can_delete' => false],
         ['id' => 202, 'reference' => 'BROUILLON-TEST', 'client_name' => 'Brouillon externe synthétique', 'issue_date' => '2026-12-01', 'due_date' => '', 'subtotal_excl_tax' => '0.00', 'tax_total' => '0.00', 'total_incl_tax' => '0.00', 'status' => 'draft', 'api_mode' => true, 'can_edit' => false, 'can_delete' => false],
     ],
     default => null,
@@ -263,6 +264,26 @@ if ($path === '/Invoices/view' && $method === 'POST') {
             'payment_journal' => null,
         ], [], (string) $id);
     }
+    if ($id === 103 && ($state['collectionConflict'] ?? false)) {
+        appResponse('Invoices', 'view', 'Facture réservée à SpotCard', 'Invoices/view.twig', [
+            'invoice' => ['id' => $id, 'status' => 'issued', 'invoice_number' => 'TEST-2026-003', 'source_app' => 'spotcard', 'client_name' => 'Collecte SpotCard synthétique', 'issue_date' => '2026-12-01', 'issued_at' => '2026-12-01', 'due_date' => '2026-12-16', 'payment_terms' => '', 'payment_method' => 'CB', 'currency' => 'EUR', 'subtotal_excl_tax' => 50.0, 'discount_total_excl_tax' => 0.0, 'tax_total' => 10.0, 'total_incl_tax' => 60.0, 'paid_at_issue' => 0.0, 'amount_due_at_issue' => 60.0],
+            'lines' => [], 'api_mode' => true, 'pdf_enabled' => true, 'pdf_available' => true, 'facturx_enabled' => false,
+            'payment_journal' => [
+                'totalInclTax' => 60.0, 'paidAmount' => 0.0, 'remainingAmount' => 60.0,
+                'paymentStatus' => 'unpaid', 'zeroTotal' => false, 'canRecord' => false,
+                'collection' => ['channel' => 'spotcard', 'state' => 'reserved', 'collection_id' => 'sub-inv-browser-103', 'external_invoice_id' => 'billing-invoice:browser-103', 'expected_amount' => '60.00', 'currency' => 'EUR', 'created_at' => '2026-12-05 09:00:00'],
+                'payments' => [],
+            ],
+        ], [], (string) $id);
+    }
+    if ($id === 103) {
+        appResponse('Invoices', 'view', 'Facture collecte synthétique', 'Invoices/view.twig', [
+            'invoice' => ['id' => $id, 'status' => 'issued', 'invoice_number' => 'TEST-2026-003', 'source_app' => 'spotcard', 'client_name' => 'Collecte SpotCard synthétique', 'issue_date' => '2026-12-01', 'issued_at' => '2026-12-01', 'due_date' => '2026-12-16', 'payment_terms' => '', 'payment_method' => 'CB', 'currency' => 'EUR', 'subtotal_excl_tax' => 50.0, 'discount_total_excl_tax' => 0.0, 'tax_total' => 10.0, 'total_incl_tax' => 60.0, 'paid_at_issue' => 0.0, 'amount_due_at_issue' => 60.0],
+            'lines' => [], 'api_mode' => true, 'pdf_enabled' => true, 'pdf_available' => true, 'facturx_enabled' => false,
+            'payment_journal' => ['totalInclTax' => 60.0, 'paidAmount' => 0.0, 'remainingAmount' => 60.0, 'paymentStatus' => 'unpaid', 'zeroTotal' => false, 'canRecord' => true, 'payments' => []],
+            'payment_idempotency_key' => 'synthetic-collection-key-103',
+        ], [], (string) $id);
+    }
     $payments = $state['paymentSuccesses'] ?? 0;
     $paid = $payments > 0 ? 30.0 : 10.0;
     $remaining = 60.0 - $paid;
@@ -296,6 +317,11 @@ if ($path === '/Invoices/view' && $method === 'POST') {
 if ($path === '/Invoices/recordPayment' && $method === 'POST') {
     $state = readFixtureState();
     $state['paymentAttempts'][] = $body;
+    if ((int) ($body['id'] ?? 0) === 103) {
+        $state['collectionConflict'] = true;
+        writeFixtureState($state);
+        jsonResponse(['success' => false, 'error' => ['code' => 409, 'message' => 'Cette facture est réservée à la collecte SpotCard. Aucun règlement manuel n’a été enregistré; la fiche doit être actualisée.']], 409);
+    }
     $attempt = count($state['paymentAttempts']);
     writeFixtureState($state);
     if ($attempt === 1) {

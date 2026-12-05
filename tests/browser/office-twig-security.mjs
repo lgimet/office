@@ -104,6 +104,8 @@ try {
         const responsePath = new URL(response.url()).pathname;
         if (response.status() === 503 && responsePath === '/Invoices/recordPayment') {
             results.push({ id: 'B08_expected_simulated_503', status: 'EXPECTED_FIXTURE_RESPONSE' });
+        } else if (response.status() === 409 && responsePath === '/Invoices/recordPayment') {
+            expectedLocalResponses.push({ status: response.status(), path: responsePath, reason: 'expected SpotCard collection conflict' });
         } else if (response.status() === 404 && responsePath === '/assets/css/objects/Client/form.css') {
             expectedLocalResponses.push({ status: response.status(), path: responsePath, reason: 'optional stylesheet absent; Core handles failed HEAD probe' });
         } else if (response.status() >= 400 && new URL(response.url()).origin === baseURL) {
@@ -444,6 +446,24 @@ try {
         await page.screenshot({ path: path.join(evidenceDir, 'mobile.png'), fullPage: true });
         assert.equal(await page.locator('.invoice-payment-card').isVisible(), true);
         assert.equal(await page.evaluate(() => window.__xssMarker), 0);
+    });
+
+    await check('B11', async () => {
+        await page.getByRole('button', { name: 'Factures' }).click();
+        await page.locator('#invoices-table').waitFor();
+        await page.locator('#invoices-table [data-id="103"] [data-action="view"]').click();
+        const form = page.locator('[data-invoice-payment-form="103"]');
+        await form.waitFor();
+        await form.locator('[name="amount"]').fill('60.00');
+        await form.locator('button[type="submit"]').click();
+        await page.locator('.toast-alert').filter({ hasText: 'réservée à la collecte SpotCard' }).waitFor();
+        const activeInvoice = page.locator('.window.active');
+        await activeInvoice.locator('.invoice-payment-card').filter({ hasText: 'Collecte gérée par SpotCard' }).waitFor();
+        assert.equal(await activeInvoice.locator('[data-invoice-payment-form="103"]').count(), 0, '409 refreshes the journal and removes the stale manual form');
+        assert.equal(await activeInvoice.locator('.invoice-payment-card__summary').innerText().then((text) => text.includes('60,00 EUR')), true, 'the refreshed journal displays the server balance');
+        const state = await getState();
+        assert.equal(state.paymentAttempts.at(-1).id, '103');
+        assert.equal(state.collectionConflict, true);
     });
 
     assert.deepEqual(jsErrors, [], `browser errors: ${JSON.stringify(jsErrors)}`);

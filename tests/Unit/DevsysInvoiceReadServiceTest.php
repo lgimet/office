@@ -9,7 +9,7 @@ use Devsys\Shared\Api\Devsys\Configuration\DevsysApiConfig;
 use Devsys\Shared\Api\Devsys\Exception\DevsysApiResponseException;
 use Devsys\Shared\Api\Devsys\Http\DevsysApiClient;
 use Devsys\Shared\Api\Devsys\Invoices\InvoicesApi;
-use Devsys\Shared\Api\Devsys\Invoices\Dto\InvoicePaymentJournal;
+use Devsys\Shared\Api\Devsys\Invoices\Dto\{InvoicePaymentCollection, InvoicePaymentJournal};
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -221,6 +221,32 @@ final class DevsysInvoiceReadServiceTest extends TestCase
             'lines' => [], 'payment_journal' => $readOnly, 'payment_journal_unavailable' => false,
         ]);
         self::assertStringNotContainsString('data-invoice-payment-form', $html);
+    }
+
+    public function testReservedCollectionExplainsExclusiveChannelAndAlwaysHidesManualForm(): void
+    {
+        $twig = new \Twig\Environment(new \Twig\Loader\FilesystemLoader(dirname(__DIR__, 2).'/src/Views'));
+        $proof = new InvoicePaymentCollection('spotcard', 'reserved', 'sub-inv-2026-12-1234', 'billing-invoice:fixture-1234', '49.90', 'EUR', '2026-12-05 09:00:00');
+        $invoice = ['id' => 84, 'status' => 'issued', 'invoice_number' => '2026-0008', 'client_name' => 'Client synthétique', 'currency' => 'EUR', 'total_incl_tax' => '49.90', 'paid_at_issue' => '0.00', 'amount_due_at_issue' => '49.90'];
+        $reserved = new InvoicePaymentJournal(84, '49.90', '0.00', '49.90', 'unpaid', false, [], 1, 50, 0, false, $proof);
+        $render = static fn (InvoicePaymentJournal $journal): string => $twig->render('Invoices/view.twig', [
+            'api_mode' => true, 'invoice' => $invoice, 'lines' => [], 'payment_journal' => $journal,
+            'payment_journal_unavailable' => false, 'payment_idempotency_key' => str_repeat('a', 48),
+        ]);
+
+        $html = $render($reserved);
+        self::assertStringContainsString('Collecte gérée par SpotCard', $html);
+        self::assertStringContainsString('La saisie manuelle est indisponible pour cette facture.', $html);
+        self::assertStringContainsString('À l’émission — montant déjà payé', $html);
+        self::assertStringNotContainsString('data-invoice-payment-form', $html);
+
+        $contradictory = new InvoicePaymentJournal(84, '49.90', '0.00', '49.90', 'unpaid', false, [], 1, 50, 0, true, $proof);
+        $contradictoryHtml = $render($contradictory);
+        self::assertStringContainsString('Collecte gérée par SpotCard', $contradictoryHtml);
+        self::assertStringNotContainsString('data-invoice-payment-form', $contradictoryHtml);
+
+        $zeroBalance = new InvoicePaymentJournal(84, '49.90', '49.90', '0.00', 'paid', false, [], 1, 50, 0, true);
+        self::assertStringNotContainsString('data-invoice-payment-form', $render($zeroBalance));
     }
 
     public function testUnknownApiProvenanceDoesNotFallBackToLocalInvoiceData(): void

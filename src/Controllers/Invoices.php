@@ -300,6 +300,7 @@ class Invoices extends BaseController
             return (new Response())->setError($exception->getStatusCode(), match ($exception->getErrorCode()) {
                 'INVOICE_PAYMENT_EXCEEDS_BALANCE' => 'Le montant dépasse le reste à payer.',
                 'INVOICE_PREPAID_DOCUMENT_NOT_SUPPORTED' => 'Cette facture déjà réglée ne peut pas encore être émise avec les documents actuels.',
+                'INVOICE_COLLECTION_EXCLUSIVE' => 'Cette facture est réservée à la collecte SpotCard. Aucun règlement manuel n’a été enregistré; la fiche doit être actualisée.',
                 default => 'L’API a refusé le règlement. Vérifiez le montant, la date et le mode de paiement.',
             });
         } catch (DevsysApiException $exception) {
@@ -309,7 +310,8 @@ class Invoices extends BaseController
                 'INVOICE_PAYMENT_EXCEEDS_BALANCE' => 'Le montant dépasse le reste à payer.',
                 'INVOICE_CLIENT_ASSOCIATION_REQUIRED' => 'La source n’est plus autorisée à utiliser ce client.',
                 'IDEMPOTENCY_CONFLICT' => 'Cette clé de tentative est déjà liée à un autre règlement. Rechargez la fiche avant de recommencer.',
-                default => $status === 403 ? 'Vous n’êtes pas autorisé à enregistrer ce règlement.' : 'Le service de factures est temporairement indisponible.',
+                'INVOICE_COLLECTION_EXCLUSIVE' => 'Cette facture est réservée à la collecte SpotCard. Aucun règlement manuel n’a été enregistré; la fiche doit être actualisée.',
+                default => $status === 409 ? 'La facture a changé. La fiche doit être actualisée avant toute nouvelle tentative.' : ($status === 403 ? 'Vous n’êtes pas autorisé à enregistrer ce règlement.' : 'Le service de factures est temporairement indisponible.'),
             });
         } catch (\InvalidArgumentException $exception) {
             return (new Response())->setError(422, $exception->getMessage());

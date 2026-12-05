@@ -145,6 +145,9 @@
                 <p class="invoice-payment-card__unavailable">Le suivi des règlements est temporairement indisponible. Aucun solde n’est affiché.</p>
             {% elseif payment_journal %}
                 {% set payment_summary = payment_journal %}
+                {% if payment_journal.collection is defined and payment_journal.collection is not null %}
+                    <p class="invoice-payment-card__status"><strong>Collecte gérée par SpotCard.</strong> La saisie manuelle est indisponible pour cette facture.</p>
+                {% endif %}
                 {% if payment_summary.zeroTotal %}
                     <p class="invoice-payment-card__status">Sans montant à régler</p>
                 {% else %}
@@ -170,7 +173,7 @@
                 {% elseif not payment_summary.zeroTotal %}
                     <p class="invoice-payment-card__empty">Aucun règlement enregistré.</p>
                 {% endif %}
-                {% if payment_journal.canRecord and not payment_summary.zeroTotal and payment_summary.remainingAmount != '0.00' and invoice.status in ['draft', 'issued'] %}
+                {% if payment_journal.canRecord and (payment_journal.collection is not defined or payment_journal.collection is null) and not payment_summary.zeroTotal and payment_summary.remainingAmount != '0.00' and invoice.status in ['draft', 'issued'] %}
                     <form class="invoice-payment-form" data-invoice-payment-form="{{ invoice.id }}">
                         <input type="hidden" name="id" value="{{ invoice.id }}">
                         <input type="hidden" name="idempotency_key" value="{{ payment_idempotency_key }}">

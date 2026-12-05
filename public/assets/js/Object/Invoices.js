@@ -711,6 +711,9 @@ export default class Invoices extends Core {
                                 return;
                             }
                             submit.disabled = false;
+                            if (result.error?.code === 409) {
+                                this.view(invoiceId, { refresh: true, windowId: targetWindowId });
+                            }
                             UI.toast(result.error?.message || "Le règlement n’a pas été enregistré.", "error");
                         },
                         onError: () => {

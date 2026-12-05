@@ -57,6 +57,27 @@ final class InvoicesRecordPaymentTest extends TestCase
         self::assertSame('Ce règlement était déjà enregistré.', json_decode($second->toJson(), true, 512, JSON_THROW_ON_ERROR)['toast']);
     }
 
+    public function testExclusiveCollectionConflictIsClearAndDoesNotRetryOrUseLocalStorage(): void
+    {
+        $effectiveDate = (new \DateTimeImmutable('yesterday', new \DateTimeZone('Europe/Paris')))->format('Y-m-d');
+        $conflict = new HttpResponse(409, ['Content-Type' => 'application/json'], json_encode([
+            'success' => false,
+            'error' => ['code' => 'INVOICE_COLLECTION_EXCLUSIVE', 'message' => 'Invoice reserved.'],
+        ], JSON_THROW_ON_ERROR));
+        $controller = $this->controller([$this->invoiceResponse(), $conflict]);
+
+        $response = $controller->recordPayment(['vars' => $this->paymentInput($effectiveDate)]);
+        $body = json_decode($response->toJson(), true, 512, JSON_THROW_ON_ERROR);
+
+        self::assertSame(409, $response->getStatusCode());
+        self::assertStringContainsString('réservée à la collecte SpotCard', $body['error']['message']);
+        self::assertStringContainsString('Aucun règlement manuel n’a été enregistré', $body['error']['message']);
+        self::assertCount(2, $this->history, 'The conflict is returned after one API read and one API POST, with no SQL fallback.');
+        self::assertSame('GET', $this->history[0]['request']->getMethod());
+        self::assertSame('POST', $this->history[1]['request']->getMethod());
+        self::assertSame(self::PAYMENT_KEY, $this->history[1]['request']->getHeaderLine('Idempotency-Key'));
+    }
+
     public function testEachTenantSelectorIsRejectedBeforeInvoiceReadOrPayment(): void
     {
         foreach (['tenant_id', 'tenant_uuid', 'issuer_id', 'invoice_number', 'source_app', 'source_event_id'] as $selector) {
@@ -129,7 +150,7 @@ final class InvoicesRecordPaymentTest extends TestCase
         $stack->push(Middleware::history($this->history));
         $apiClient = new DevsysApiClient(
             new DevsysApiConfig('https://api.example.test'),
-            new Client(['handler' => $stack]),
+            new Client(['handler' => $stack, 'http_errors' => false]),
         );
         $read = new DevsysInvoiceReadService(new InvoicesApi($apiClient));
 
